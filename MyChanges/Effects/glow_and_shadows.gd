@@ -13,6 +13,11 @@ extends Node
 @export var orb_glow_color := Color(1.0, 0.8, 0.52)
 @export var orb_glow_size := 210.0
 @export var orb_glow_strength := 0.55
+## Size of the orb (1 = original size). Its glow, light and shadow shrink with it.
+@export_range(0.1, 1.0, 0.01) var orb_scale := 0.66
+## Where the orb floats next to you (in the character's own pixels, the character is
+## drawn twice as big). The original was (-32, -21): far behind you.
+@export var orb_follow_offset := Vector2(-19, -22)
 ## How much the glow breathes in and out (0 = steady).
 @export var glow_pulse := 0.15
 
@@ -46,6 +51,15 @@ func _ready() -> void:
 		_player_shadow = _add_floating_shadow(player_shadow_size)
 		_orb = _player.get_node_or_null("Orb") as Node2D
 		if _orb:
+			# The orb remembers its size in default_scale (used when it comes back from a holder).
+			if "default_scale" in _orb:
+				_orb.set("default_scale", _orb.get("default_scale") * orb_scale)
+			_orb.scale *= orb_scale
+			orb_shadow_size *= orb_scale
+			# Closer to the character. The player script mirrors x when you turn around.
+			var anchor := _player.get_node_or_null("OrbAnchor") as Node2D
+			if anchor:
+				anchor.position = orb_follow_offset
 			_orb_glow = _add_glow(_orb, orb_glow_color, orb_glow_size, Vector2.ZERO)
 			_orb_shadow = _add_floating_shadow(orb_shadow_size)
 	for node in get_tree().root.find_children("*", "Node2D", true, false):

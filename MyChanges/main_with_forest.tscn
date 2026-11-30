@@ -8,6 +8,8 @@
 [ext_resource type="Script" uid="uid://bb2tk8ej2pasb" path="res://MyChanges/Effects/glow_and_shadows.gd" id="6_effects"]
 [ext_resource type="Script" path="res://MyChanges/Platforms/platforms.gd" id="7_platforms"]
 [ext_resource type="Script" path="res://MyChanges/Effects/teammate_art.gd" id="8_teammate_art"]
+[ext_resource type="Script" path="res://MyChanges/Tutorial/tutorial.gd" id="9_tutorial"]
+[ext_resource type="Script" path="res://MyChanges/Sound/sound.gd" id="10_sound"]
 
 [node name="MainWithForest" type="Node"]
 
@@ -45,3 +47,9 @@ random_seed = 3
 
 [node name="TeammateArt" type="Node" parent="."]
 script = ExtResource("8_teammate_art")
+
+[node name="Tutorial" type="Node2D" parent="."]
+script = ExtResource("9_tutorial")
+
+[node name="Sound" type="Node" parent="."]
+script = ExtResource("10_sound")
