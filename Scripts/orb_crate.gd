@@ -4,10 +4,17 @@ const DEPTH_Z_STRIDE := 1024
 
 @export_range(1, 3, 1) var current_layer := 2
 @export var match_player_layer_on_interact := false
+@export var interact_from_any_layer := false
+@export var follow_player_layers := true
+@export var reveal_platform_paths: Array[NodePath] = []
 @export var push_force := 1450.0
 @export var max_push_speed := 150.0
 @export var idle_braking_strength := 1300.0
 @export var stopping_velocity_threshold := 2.0
+@export var smooth_push := false
+@export var smooth_push_acceleration := 320.0
+@export var smooth_glide_deceleration := 70.0
+@export var push_contact_grace_period := 0.12
 @export_range(0.1, 1.0, 0.05) var stored_orb_scale := 0.5
 
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
@@ -18,8 +25,11 @@ const DEPTH_Z_STRIDE := 1024
 
 var nearby_players: Array[Node2D] = []
 var placed_orb: Node2D
+var reveal_platforms: Array[Node2D] = []
 var _orb_has_arrived := false
 var _push_force_received := false
+var _smooth_push_direction := 0.0
+var _smooth_push_remaining := 0.0
 var _layer_rest_y := 0.0
 
 func _ready() -> void:
@@ -29,7 +39,7 @@ func _ready() -> void:
 	freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
 	freeze = true
 	mass = 3.0
-	linear_damp = 1.0
+	linear_damp = 0.0 if smooth_push else 1.0
 	continuous_cd = RigidBody2D.CCD_MODE_CAST_SHAPE
 	z_as_relative = false
 	# Keep the F-key interaction range the same when an individual crate is scaled.
@@ -38,6 +48,11 @@ func _ready() -> void:
 	_apply_layer(current_layer)
 	interaction_area.body_entered.connect(_on_body_entered)
 	interaction_area.body_exited.connect(_on_body_exited)
+	for path in reveal_platform_paths:
+		var platform := get_node_or_null(path) as Node2D
+		if platform != null:
+			reveal_platforms.append(platform)
+	_set_reveal_platforms_active(false)
 
 func _process(delta: float) -> void:
 	if player == null or layer_manager == null:
@@ -56,8 +71,12 @@ func can_be_pushed() -> bool:
 		and placed_orb.get("placed_platform") == self
 	)
 
-func receive_push(direction: float, pushing_layer: int, pusher_y: float) -> void:
-	if pushing_layer != current_layer or pusher_y > global_position.y + 24.0 or not can_be_pushed() or not is_equal_approx(absf(direction), 1.0):
+func receive_push(direction: float, pushing_layer: int, _pusher_y: float) -> void:
+	if pushing_layer != current_layer or not can_be_pushed() or not is_equal_approx(absf(direction), 1.0):
+		return
+	if smooth_push:
+		_smooth_push_direction = signf(direction)
+		_smooth_push_remaining = push_contact_grace_period
 		return
 	apply_central_force(Vector2(direction * push_force, 0.0))
 	_push_force_received = true
@@ -65,10 +84,19 @@ func receive_push(direction: float, pushing_layer: int, pusher_y: float) -> void
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	var body_velocity := state.linear_velocity
 	body_velocity.x = clampf(body_velocity.x, -max_push_speed, max_push_speed)
-	if not _push_force_received:
-		body_velocity.x = move_toward(body_velocity.x, 0.0, idle_braking_strength * state.step)
-		if absf(body_velocity.x) <= stopping_velocity_threshold:
-			body_velocity.x = 0.0
+	if smooth_push:
+		if _smooth_push_remaining > 0.0:
+			body_velocity.x = move_toward(body_velocity.x, _smooth_push_direction * max_push_speed, smooth_push_acceleration * state.step)
+			_smooth_push_remaining = maxf(0.0, _smooth_push_remaining - state.step)
+		else:
+			body_velocity.x = move_toward(body_velocity.x, 0.0, smooth_glide_deceleration * state.step)
+			if absf(body_velocity.x) <= stopping_velocity_threshold:
+				body_velocity.x = 0.0
+	else:
+		if not _push_force_received:
+			body_velocity.x = move_toward(body_velocity.x, 0.0, idle_braking_strength * state.step)
+			if absf(body_velocity.x) <= stopping_velocity_threshold:
+				body_velocity.x = 0.0
 	body_velocity.y = 0.0
 	var rest_transform := state.transform
 	rest_transform.origin.y = _layer_rest_y
@@ -76,17 +104,20 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	_push_force_received = false
 	state.linear_velocity = body_velocity
 
-func interact(by_player: Node2D, orb: Node2D) -> bool:
-	if not _player_is_in_interaction_range(by_player) or by_player.global_position.y > global_position.y + 24.0:
+func interact(candidate_player: Node2D, orb: Node2D) -> bool:
+	if not _player_is_in_interaction_range(candidate_player):
 		return false
 	if placed_orb != null or not bool(orb.get("is_active")):
 		return false
 	if bool(orb.get("is_placing")) or bool(orb.get("is_placed")) or bool(orb.get("is_recalling")):
 		return false
-	var player_layer := int(by_player.get("current_mask"))
-	if current_layer != player_layer:
+	var player_layer := int(player.get("current_mask"))
+	if current_layer != player_layer and not interact_from_any_layer:
 		if not match_player_layer_on_interact:
 			return false
+		var layer_offset := float(player_layer - current_layer) * 32.0
+		global_position.y += layer_offset
+		_layer_rest_y += layer_offset
 		_apply_layer(player_layer)
 	placed_orb = orb
 	orb.call("place_on", orb_anchor, self, Vector2.ONE * stored_orb_scale)
@@ -108,22 +139,28 @@ func on_orb_arrived(orb: Node2D) -> void:
 	if placed_orb == orb:
 		_orb_has_arrived = true
 		freeze = false
+		_set_reveal_platforms_active(true)
 
 func release_orb(orb: Node2D) -> void:
 	if placed_orb != orb:
 		return
 	placed_orb = null
+	_set_reveal_platforms_active(false)
 	_orb_has_arrived = false
 	freeze = true
 	linear_velocity = Vector2.ZERO
 	angular_velocity = 0.0
 	_push_force_received = false
+	_smooth_push_direction = 0.0
+	_smooth_push_remaining = 0.0
 	if is_instance_valid(orb):
 		orb.call("recall_from_platform", self)
 
 func can_shift_with_player(target_layer: int, vertical_offset: float) -> bool:
 	if placed_orb == null or target_layer < 1 or target_layer > 3:
 		return false
+	if not follow_player_layers:
+		return true
 	if target_layer == current_layer:
 		return true
 	var query := PhysicsShapeQueryParameters2D.new()
@@ -138,7 +175,7 @@ func can_shift_with_player(target_layer: int, vertical_offset: float) -> bool:
 	return get_world_2d().direct_space_state.intersect_shape(query, 8).is_empty()
 
 func move_with_player(target_layer: int, vertical_offset: float) -> void:
-	if placed_orb == null or target_layer < 1 or target_layer > 3:
+	if placed_orb == null or target_layer < 1 or target_layer > 3 or not follow_player_layers:
 		return
 	global_position.y += vertical_offset
 	_layer_rest_y = global_position.y
@@ -153,6 +190,15 @@ func _apply_layer(layer_number: int) -> void:
 	collision_layer = layer_bit
 	collision_mask = layer_bit | 1
 	z_index = clampi(current_layer * DEPTH_Z_STRIDE + roundi(global_position.y + 16.0), -4096, 4096)
+
+func _set_reveal_platforms_active(active: bool) -> void:
+	for platform in reveal_platforms:
+		if not is_instance_valid(platform):
+			continue
+		platform.visible = active
+		var shape := platform.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if shape != null:
+			shape.set_deferred("disabled", not active)
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("Player") and not nearby_players.has(body):

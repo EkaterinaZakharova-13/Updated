@@ -19,6 +19,8 @@
 
 [ext_resource type="PackedScene" path="res://Scenes/Entities/box_slammer.tscn" id="11_box_slammer"]
 
+[ext_resource type="PackedScene" path="res://Scenes/Entities/glass_dome.tscn" id="12_glass_dome"]
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_asd15"]
 shader = ExtResource("2_irfg1")
 shader_parameter/next_frame = ExtResource("3_5sf7f")
@@ -49,6 +51,18 @@ size = Vector2(143.36, 32)
 
 [sub_resource type="RectangleShape2D" id="FallResetShape"]
 size = Vector2(1800, 32)
+
+[sub_resource type="RectangleShape2D" id="Ground13And14SupportShape"]
+size = Vector2(76.8, 8)
+
+[sub_resource type="RectangleShape2D" id="Ground14SupportShape"]
+size = Vector2(153.6, 8)
+
+[sub_resource type="RectangleShape2D" id="Ground13And14FlatTopShape"]
+size = Vector2(4, 1.4367816)
+
+[sub_resource type="RectangleShape2D" id="OrbCrate4BridgeDeckShape"]
+size = Vector2(490.2, 1)
 
 [node name="Main" type="Node" unique_id=767089903]
 
@@ -762,8 +776,6 @@ scale = Vector2(0.75, 0.75)
 collision_layer = 2
 layer_number = 3
 
-
-
 [node name="Ground5" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=894772816]
 position = Vector2(1656, 584)
 scale = Vector2(1.2000008, 0.5)
@@ -1397,3 +1409,320 @@ script = ExtResource("6_w0lsm")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1685416252]
 shape = SubResource("FallResetShape")
+
+[node name="OrbCrate4" parent="." instance=ExtResource("3_crate")]
+position = Vector2(4408, 283)
+scale = Vector2(0.8, 0.8)
+current_layer = 3
+interact_from_any_layer = true
+follow_player_layers = false
+reveal_platform_paths = Array[NodePath]([NodePath("../LayerManager/Layer1/OrbCrate4BridgeLeft"), NodePath("../LayerManager/Layer1/OrbCrate4BridgeMiddle"), NodePath("../LayerManager/Layer1/OrbCrate4BridgeRight"), NodePath("../LayerManager/Layer1/OrbCrate4BridgeDeck")])
+push_force = 400.0
+max_push_speed = 25.0
+smooth_push = true
+smooth_push_acceleration = 190.0
+smooth_glide_deceleration = 45.0
+
+[node name="OrbCrate5" parent="." instance=ExtResource("3_crate")]
+position = Vector2(4873, 48)
+scale = Vector2(0.8, 0.8)
+current_layer = 3
+interact_from_any_layer = true
+follow_player_layers = false
+push_force = 200.0
+max_push_speed = 8.0
+smooth_push = true
+smooth_push_acceleration = 45.0
+
+[node name="Ground13SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer3" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(4353, 256.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer3/Ground13SupportPlatform"]
+position = Vector2(38.0001, 45.46399)
+shape = SubResource("Ground13And14SupportShape")
+one_way_collision = true
+
+[node name="Ground14SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer3" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(4823, 256.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer3/Ground14SupportPlatform"]
+position = Vector2(76.8, 43.864014)
+shape = SubResource("Ground14SupportShape")
+one_way_collision = true
+
+[node name="Ground15SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer3" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(5159, 166.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer3/Ground15SupportPlatform"]
+position = Vector2(76.8, 43.864014)
+shape = SubResource("Ground14SupportShape")
+one_way_collision = true
+
+[node name="Ground16SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer3" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+visible = false
+position = Vector2(4961, 96.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer3/Ground16SupportPlatform"]
+position = Vector2(76.8, 43.864014)
+shape = SubResource("Ground14SupportShape")
+disabled = true
+one_way_collision = true
+
+[node name="Ground17SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer3" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(4735, 25.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer3/Ground17SupportPlatform"]
+position = Vector2(76.8, 43.864014)
+shape = SubResource("Ground14SupportShape")
+one_way_collision = true
+
+[node name="OrbPlatform5" parent="LayerManager/Layer2" instance=ExtResource("5_platform")]
+position = Vector2(5229, 201.99997)
+scale = Vector2(0.58, 0.58)
+current_layer = 2
+platform_collision_enabled = false
+interact_from_any_layer = true
+reveal_platform_paths = Array[NodePath]([NodePath("../../Layer1/Ground16"), NodePath("../Ground16SupportPlatform"), NodePath("../../Layer3/Ground16SupportPlatform")])
+
+[node name="Ground13SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer2" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(4353, 288.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer2/Ground13SupportPlatform"]
+position = Vector2(38.0001, 28.464003)
+shape = SubResource("Ground13And14SupportShape")
+one_way_collision = true
+
+[node name="Ground14SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer2" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(4823, 288.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer2/Ground14SupportPlatform"]
+position = Vector2(76.8, 23.864027)
+shape = SubResource("Ground14SupportShape")
+one_way_collision = true
+
+[node name="Ground15SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer2" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(5159, 198.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer2/Ground15SupportPlatform"]
+position = Vector2(76.8, 23.864027)
+shape = SubResource("Ground14SupportShape")
+one_way_collision = true
+
+[node name="Ground16SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer2" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+visible = false
+position = Vector2(4961, 128.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer2/Ground16SupportPlatform"]
+position = Vector2(76.8, 23.864027)
+shape = SubResource("Ground14SupportShape")
+disabled = true
+one_way_collision = true
+
+[node name="Ground17SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer2" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(4735, 57.536)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer2/Ground17SupportPlatform"]
+position = Vector2(76.8, 23.864027)
+shape = SubResource("Ground14SupportShape")
+one_way_collision = true
+
+[node name="BoxSlammer4" parent="LayerManager/Layer1" instance=ExtResource("11_box_slammer")]
+visible = false
+position = Vector2(5036, 0)
+scale = Vector2(0.965, 0.965)
+collision_layer = 4
+layer_number = 3
+activation_platform_path = NodePath("../../Layer2/OrbPlatform5")
+
+[node name="Ground13" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(4353.0005, 319)
+scale = Vector2(1.2, 0.348)
+metadata/_edit_group_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground13"]
+position = Vector2(32, -62.56322)
+scale = Vector2(16, 2)
+shape = SubResource("Ground13And14FlatTopShape")
+
+[node name="ColorRect" type="ColorRect" parent="LayerManager/Layer1/Ground13"]
+offset_top = -64.0
+offset_right = 8.0
+scale = Vector2(8, 1)
+color = Color(0.57571715, 0.52621675, 0.5179543, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="ColorRect2" type="ColorRect" parent="LayerManager/Layer1/Ground13"]
+offset_right = 8.0
+offset_bottom = 64.0
+scale = Vector2(8, 1)
+color = Color(0.48668993, 0.43843925, 0.43103063, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Ground14" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(4823, 319)
+scale = Vector2(2.4, 0.348)
+metadata/_edit_group_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground14"]
+position = Vector2(32, -62.56322)
+scale = Vector2(16, 2)
+shape = SubResource("Ground13And14FlatTopShape")
+
+[node name="ColorRect" type="ColorRect" parent="LayerManager/Layer1/Ground14"]
+offset_top = -64.0
+offset_right = 8.0
+scale = Vector2(8, 1)
+color = Color(0.57571715, 0.52621675, 0.5179543, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="ColorRect2" type="ColorRect" parent="LayerManager/Layer1/Ground14"]
+offset_right = 8.0
+offset_bottom = 64.0
+scale = Vector2(8, 1)
+color = Color(0.48668993, 0.43843925, 0.43103063, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Ground15" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(5159, 229.00002)
+scale = Vector2(2.4, 0.348)
+metadata/_edit_group_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground15"]
+position = Vector2(32, -62.56322)
+scale = Vector2(16, 2)
+shape = SubResource("Ground13And14FlatTopShape")
+
+[node name="ColorRect" type="ColorRect" parent="LayerManager/Layer1/Ground15"]
+offset_top = -64.0
+offset_right = 8.0
+scale = Vector2(8, 1)
+color = Color(0.57571715, 0.52621675, 0.5179543, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="ColorRect2" type="ColorRect" parent="LayerManager/Layer1/Ground15"]
+offset_right = 8.0
+offset_bottom = 64.0
+scale = Vector2(8, 1)
+color = Color(0.48668993, 0.43843925, 0.43103063, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Ground16" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+visible = false
+position = Vector2(4961, 159.00002)
+scale = Vector2(2.339, 0.348)
+metadata/_edit_group_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground16"]
+position = Vector2(32, -62.56322)
+scale = Vector2(16, 2)
+shape = SubResource("Ground13And14FlatTopShape")
+disabled = true
+
+[node name="ColorRect" type="ColorRect" parent="LayerManager/Layer1/Ground16"]
+offset_top = -64.0
+offset_right = 8.0
+scale = Vector2(8, 1)
+color = Color(0.57571715, 0.52621675, 0.5179543, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="ColorRect2" type="ColorRect" parent="LayerManager/Layer1/Ground16"]
+offset_right = 8.0
+offset_bottom = 64.0
+scale = Vector2(8, 1)
+color = Color(0.48668993, 0.43843925, 0.43103063, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Ground17" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerDownLocked", "LayerSwitchLocked"]]
+position = Vector2(4735, 87.99999)
+scale = Vector2(2.662, 0.416)
+metadata/_edit_group_ = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground17"]
+position = Vector2(32, -62.56322)
+scale = Vector2(16, 2)
+shape = SubResource("Ground13And14FlatTopShape")
+
+[node name="ColorRect" type="ColorRect" parent="LayerManager/Layer1/Ground17"]
+offset_top = -64.0
+offset_right = 8.0
+scale = Vector2(8, 1)
+color = Color(0.57571715, 0.52621675, 0.5179543, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="ColorRect2" type="ColorRect" parent="LayerManager/Layer1/Ground17"]
+offset_right = 8.0
+offset_bottom = 64.0
+scale = Vector2(8, 1)
+color = Color(0.48668993, 0.43843925, 0.43103063, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="Ground17GlassDome" parent="LayerManager/Layer1" instance=ExtResource("12_glass_dome")]
+position = Vector2(4765, 61.44)
+pressure_plate_path = NodePath("../Ground10LeftPressurePlate3")
+
+[node name="Ground10LeftPressurePlate3" parent="LayerManager/Layer1" instance=ExtResource("8_pressure_plate")]
+position = Vector2(4836, 61)
+scale = Vector2(0.75, 0.75)
+required_crate_path = NodePath("../../../OrbCrate5")
+
+[node name="OrbCrate4BridgeLeft" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerAgnostic", "LayerCollider", "LayerDownLocked", "LayerSwitchLocked"]]
+visible = false
+position = Vector2(4494, 307.864)
+
+[node name="ColorRect" type="ColorRect" parent="LayerManager/Layer1/OrbCrate4BridgeLeft"]
+offset_left = -64.2
+offset_top = -11.136
+offset_right = 64.2
+color = Color(0.57571715, 0.52621675, 0.5179543, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="ColorRect2" type="ColorRect" parent="LayerManager/Layer1/OrbCrate4BridgeLeft"]
+offset_left = -64.2
+offset_right = 64.2
+offset_bottom = 11.136
+color = Color(0.48668993, 0.43843925, 0.43103063, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="OrbCrate4BridgeMiddle" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerAgnostic", "LayerCollider", "LayerDownLocked", "LayerSwitchLocked"]]
+visible = false
+position = Vector2(4626.4, 307.864)
+
+[node name="ColorRect" type="ColorRect" parent="LayerManager/Layer1/OrbCrate4BridgeMiddle"]
+offset_left = -64.2
+offset_top = -11.136
+offset_right = 64.2
+color = Color(0.57571715, 0.52621675, 0.5179543, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="ColorRect2" type="ColorRect" parent="LayerManager/Layer1/OrbCrate4BridgeMiddle"]
+offset_left = -64.2
+offset_right = 64.2
+offset_bottom = 11.136
+color = Color(0.48668993, 0.43843925, 0.43103063, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="OrbCrate4BridgeRight" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerAgnostic", "LayerCollider", "LayerDownLocked", "LayerSwitchLocked"]]
+visible = false
+position = Vector2(4758.8, 307.864)
+
+[node name="ColorRect" type="ColorRect" parent="LayerManager/Layer1/OrbCrate4BridgeRight"]
+offset_left = -64.2
+offset_top = -11.136
+offset_right = 64.2
+color = Color(0.57571715, 0.52621675, 0.5179543, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="ColorRect2" type="ColorRect" parent="LayerManager/Layer1/OrbCrate4BridgeRight"]
+offset_left = -64.2
+offset_right = 64.2
+offset_bottom = 11.136
+color = Color(0.48668993, 0.43843925, 0.43103063, 1)
+metadata/_edit_use_anchors_ = true
+
+[node name="OrbCrate4BridgeDeck" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerAgnostic", "LayerCollider", "LayerDownLocked", "LayerSwitchLocked"]]
+visible = false
+position = Vector2(4598.1, 297.228)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/OrbCrate4BridgeDeck"]
+shape = SubResource("OrbCrate4BridgeDeckShape")
+disabled = true
