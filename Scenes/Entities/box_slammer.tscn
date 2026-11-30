@@ -1,0 +1,29 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/box_slammer.gd" id="1_slammer"]
+[ext_resource type="SpriteFrames" path="res://Assets/Entities/Enemies/Thwomp/box_slammer_animations.tres" id="2_frames"]
+
+[sub_resource type="RectangleShape2D" id="BoxSlammerShape"]
+size = Vector2(104, 136)
+
+[node name="BoxSlammer" type="AnimatableBody2D"]
+collision_layer = 0
+collision_mask = 2
+sync_to_physics = true
+script = ExtResource("1_slammer")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("BoxSlammerShape")
+
+[node name="DamageArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DamageArea"]
+shape = SubResource("BoxSlammerShape")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+scale = Vector2(0.4, 0.4)
+sprite_frames = ExtResource("2_frames")
+animation = &"Idle"
+autoplay = "Idle"
