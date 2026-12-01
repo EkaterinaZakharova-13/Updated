@@ -51,7 +51,7 @@ color = Color(1, 1, 1, 0.9)
 [node name="Orb" type="Node2D"]
 z_as_relative = false
 top_level = true
-scale = Vector2(0.45, 0.45)
+scale = Vector2(0.25, 0.25)
 script = ExtResource("1")
 
 [node name="WhiteDust" type="GPUParticles2D" parent="."]
@@ -70,9 +70,9 @@ animation = &"Idle"
 
 [node name="PointLight2D" type="PointLight2D" parent="."]
 texture = SubResource("GradientTexture2D_orb_light")
-texture_scale = 1.15
+texture_scale = 0.9
 color = Color(1, 0.62, 0.32, 1)
-energy = 0.55
+energy = 0.3
 shadow_enabled = false
 
 [node name="DismissGlow" type="Sprite2D" parent="."]

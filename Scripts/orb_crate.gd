@@ -7,6 +7,7 @@ const DEPTH_Z_STRIDE := 1024
 @export var interact_from_any_layer := false
 @export var follow_player_layers := true
 @export var reveal_platform_paths: Array[NodePath] = []
+@export var reveal_platform_group: StringName = &""
 @export var push_force := 1450.0
 @export var max_push_speed := 150.0
 @export var idle_braking_strength := 1300.0
@@ -52,9 +53,22 @@ func _ready() -> void:
 		var platform := get_node_or_null(path) as Node2D
 		if platform != null:
 			reveal_platforms.append(platform)
+		else:
+			push_warning("Orb crate reveal platform was not found: %s" % path)
 	_set_reveal_platforms_active(false)
 
+
 func _process(delta: float) -> void:
+	if _orb_has_arrived and placed_orb != null:
+		var orb_is_still_stored: bool = false
+		if is_instance_valid(placed_orb):
+			orb_is_still_stored = (
+				placed_orb.get("placed_platform") == self
+				and bool(placed_orb.get("is_placed"))
+				and not bool(placed_orb.get("is_recalling"))
+			)
+		if not orb_is_still_stored:
+			_clear_orb_placement()
 	if player == null or layer_manager == null:
 		return
 	var player_layer := int(player.get("current_mask"))
@@ -62,7 +76,6 @@ func _process(delta: float) -> void:
 	var saturation := float(layer_distance) / 10.0
 	var target_tint := Color.from_hsv(float(layer_manager.get("ambient_color")), saturation, 1.0 - saturation, 1.0)
 	modulate = modulate.lerp(target_tint, 1.0 - exp(-10.0 * delta))
-
 func can_be_pushed() -> bool:
 	return (
 		_orb_has_arrived
@@ -142,8 +155,13 @@ func on_orb_arrived(orb: Node2D) -> void:
 		_set_reveal_platforms_active(true)
 
 func release_orb(orb: Node2D) -> void:
-	if placed_orb != orb:
+	if placed_orb != orb and (not is_instance_valid(orb) or orb.get("placed_platform") != self):
 		return
+	_clear_orb_placement()
+	if is_instance_valid(orb):
+		orb.call("recall_from_platform", self)
+
+func _clear_orb_placement() -> void:
 	placed_orb = null
 	_set_reveal_platforms_active(false)
 	_orb_has_arrived = false
@@ -153,9 +171,6 @@ func release_orb(orb: Node2D) -> void:
 	_push_force_received = false
 	_smooth_push_direction = 0.0
 	_smooth_push_remaining = 0.0
-	if is_instance_valid(orb):
-		orb.call("recall_from_platform", self)
-
 func can_shift_with_player(target_layer: int, vertical_offset: float) -> bool:
 	if placed_orb == null or target_layer < 1 or target_layer > 3:
 		return false
@@ -193,12 +208,20 @@ func _apply_layer(layer_number: int) -> void:
 
 func _set_reveal_platforms_active(active: bool) -> void:
 	for platform in reveal_platforms:
-		if not is_instance_valid(platform):
-			continue
-		platform.visible = active
-		var shape := platform.get_node_or_null("CollisionShape2D") as CollisionShape2D
-		if shape != null:
-			shape.set_deferred("disabled", not active)
+		_set_reveal_platform_active(platform, active)
+	if reveal_platform_group != &"":
+		for node in get_tree().get_nodes_in_group(reveal_platform_group):
+			var platform := node as Node2D
+			if platform != null and not reveal_platforms.has(platform):
+				_set_reveal_platform_active(platform, active)
+
+func _set_reveal_platform_active(platform: Node2D, active: bool) -> void:
+	if not is_instance_valid(platform):
+		return
+	platform.visible = active
+	var shape := platform.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape != null:
+		shape.set_deferred("disabled", not active)
 
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("Player") and not nearby_players.has(body):

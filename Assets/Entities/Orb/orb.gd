@@ -47,7 +47,9 @@ func _process(delta: float) -> void:
 	var orb_z_index := player.z_index + 1
 	if (is_placing or is_placed) and is_instance_valid(placed_platform) and placed_platform.is_in_group("OrbCrates"):
 		orb_z_index = int(placed_platform.get("z_index")) + 1
-	z_index = orb_z_index
+	# Keep the orb inside Godot's valid CanvasItem z-index range.
+	# The player's depth can reach the upper bound, so the +1 would otherwise error each frame.
+	z_index = clampi(orb_z_index, -4096, 4096)
 
 	if is_placing:
 		if to_target.length_squared() > 0.01:

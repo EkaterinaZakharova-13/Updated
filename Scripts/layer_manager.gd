@@ -26,8 +26,11 @@ func _ready():
 						# Keep floors and walls behind characters; only tall props need y-sorting.
 						canvas_item.z_index = 0
 			if node is CollisionObject2D:
-				node.collision_layer = 0
-				node.set_collision_layer_value(layer_number, true)
+				if node.is_in_group("LayerAgnostic"):
+					node.collision_layer = 7
+				else:
+					node.collision_layer = 0
+					node.set_collision_layer_value(layer_number, true)
 		i += 1
 
 func _collision_layer_for_name(layer_name: String, fallback: int) -> int:
@@ -42,7 +45,7 @@ func _depth_y(node: Node2D) -> float:
 	if collision_shape == null or collision_shape.shape == null:
 		return node.global_position.y
 	var local_bounds := collision_shape.shape.get_rect()
-	var shape_transform := collision_shape.global_transform
+	var transform := collision_shape.global_transform
 	var corners := [
 		local_bounds.position,
 		Vector2(local_bounds.end.x, local_bounds.position.y),
@@ -51,7 +54,7 @@ func _depth_y(node: Node2D) -> float:
 	]
 	var depth_y := -INF
 	for corner in corners:
-		depth_y = maxf(depth_y, (shape_transform * corner).y)
+		depth_y = maxf(depth_y, (transform * corner).y)
 	return depth_y
 
 var color_transitioning := false

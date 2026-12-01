@@ -69,7 +69,7 @@ func take_damage_percent(percent: float, source_position: Vector2 = Vector2.INF,
 	if percent <= 0.0 or is_invulnerable():
 		return
 	damaged_percent.emit(percent)
-	var recoil_strength := clampf(recoil_multiplier, 0.0, 1.0)
+	var recoil_strength := clampf(recoil_multiplier, 0.0, 2.0)
 	var knockback_direction := signf(global_position.x - source_position.x) if source_position != Vector2.INF else -float(last_direction)
 	if is_zero_approx(knockback_direction):
 		knockback_direction = -float(last_direction)
@@ -297,7 +297,9 @@ func _update_z_index() -> void:
 	# Match the active layer's z band, then sort by the player's feet.
 	z_index = clampi(current_mask * DEPTH_Z_STRIDE + roundi(global_position.y), -4096, 4096)
 func _move_further() -> void:
-	if current_mask <= 1 or has_overlapping_group_body("LayerCollider", further_check):
+	if not is_on_floor() or Input.is_action_just_pressed("jump"):
+		return
+	if current_mask <= 1 or _is_standing_on_platform_with_group(&"LayerSwitchLocked") or has_overlapping_group_body("LayerCollider", further_check):
 		return
 	var target_layer := current_mask - 1
 	var carried_crate := _get_carried_orb_crate()
@@ -316,7 +318,9 @@ func _move_further() -> void:
 		carried_crate.call("move_with_player", current_mask, -32.0)
 
 func _move_closer() -> void:
-	if current_mask >= layer_manager.layer_size or _is_standing_on_layer_locked_platform() or has_overlapping_group_body("LayerCollider", closer_check):
+	if not is_on_floor() or Input.is_action_just_pressed("jump"):
+		return
+	if current_mask >= layer_manager.layer_size or _is_standing_on_platform_with_group(&"LayerDownLocked") or _is_standing_on_platform_with_group(&"LayerSwitchLocked") or has_overlapping_group_body("LayerCollider", closer_check):
 		return
 	var target_layer := current_mask + 1
 	var carried_crate := _get_carried_orb_crate()
@@ -334,7 +338,7 @@ func _move_closer() -> void:
 	if carried_crate != null:
 		carried_crate.call("move_with_player", current_mask, 32.0)
 
-func _is_standing_on_layer_locked_platform() -> bool:
+func _is_standing_on_platform_with_group(group_name: StringName) -> bool:
 	if not is_on_floor():
 		return false
 	for collision_index in range(get_slide_collision_count()):
@@ -342,10 +346,9 @@ func _is_standing_on_layer_locked_platform() -> bool:
 		if collision.get_normal().y > -0.5:
 			continue
 		var floor_body := collision.get_collider() as Node
-		if floor_body != null and floor_body.is_in_group("LayerDownLocked"):
+		if floor_body != null and floor_body.is_in_group(group_name):
 			return true
 	return false
-
 func _try_push_orb_crate(direction: float) -> void:
 	if is_zero_approx(direction):
 		return

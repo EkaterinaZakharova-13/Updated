@@ -160,6 +160,8 @@ func _apply_bite_damage() -> bool:
 	if not is_instance_valid(hit_player) or not hit_player.has_method("take_damage_percent"):
 		return false
 	player = hit_player
+	if require_matching_layer and int(hit_player.get("current_mask")) != layer_number:
+		return false
 	hit_player.call("take_damage_percent", bite_damage_percent, global_position, damage_recoil_multiplier)
 	return true
 
