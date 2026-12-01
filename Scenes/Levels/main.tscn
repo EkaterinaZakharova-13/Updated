@@ -1012,7 +1012,7 @@ color = Color(0.48668993, 0.43843925, 0.43103063, 1)
 metadata/_edit_use_anchors_ = true
 [node name="Ground18" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=990340119 groups=["LayerDownLocked", "LayerSwitchLocked"]]
 position = Vector2(5349, 387)
-scale = Vector2(2.4, 0.348)
+scale = Vector2(3.2, 0.348)
 metadata/_edit_group_ = true
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground18" unique_id=1380426154]
 position = Vector2(32, -62.56322)
@@ -1050,6 +1050,22 @@ offset_bottom = 64.0
 scale = Vector2(8, 1)
 color = Color(0.48668993, 0.43843925, 0.43103063, 1)
 metadata/_edit_use_anchors_ = true
+[node name="Ground15RightConcaveWall" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=2146794725 groups=["LayerSwitchLocked"]]
+position = Vector2(5312.6, 30.728)
+
+[node name="WallVisual" type="Polygon2D" parent="LayerManager/Layer1/Ground15RightConcaveWall" unique_id=2146794726]
+polygon = PackedVector2Array(0, 0, 28, 0, 28, 176, 0, 176, 0, 108, 11, 108, 11, 62, 0, 62)
+color = Color(0.16, 0.11, 0.14, 1)
+
+[node name="WallOutline" type="Line2D" parent="LayerManager/Layer1/Ground15RightConcaveWall" unique_id=2146794727]
+points = PackedVector2Array(0, 0, 28, 0, 28, 176, 0, 176, 0, 108, 11, 108, 11, 62, 0, 62, 0, 0)
+width = 3.0
+default_color = Color(0.35, 0.27, 0.31, 1)
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="LayerManager/Layer1/Ground15RightConcaveWall" unique_id=2146794728]
+polygon = PackedVector2Array(0, 0, 28, 0, 28, 176, 0, 176, 0, 108, 11, 108, 11, 62, 0, 62)
+build_mode = 0
+
 [node name="Ground16" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=1399390316 groups=["LayerDownLocked", "LayerSwitchLocked"]]
 visible = false
 position = Vector2(4961, 159.00002)
