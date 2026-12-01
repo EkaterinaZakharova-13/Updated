@@ -5,7 +5,7 @@ extends Node2D
 ## As soon as you have done it, it fades away and never comes back.
 ##
 ##  - walk, jump: small first lines, gone once you have walked / jumped
-##  - THE THORNS: a wall of thorns you can only pass by dashing through it
+##  - THE GRABBING TREE: a tree that reaches for you; you can only pass by dashing through it
 ##  - THE SEALED SHRINE: call your orb (R), give it to the shrine (F): the thorns sink away.
 ##    Then call the orb back (F) and take it with you.
 ##  - In the level: the first hunter (lanes), the first box (orb in, push) and the first
@@ -19,7 +19,7 @@ extends Node2D
 @export var start_x := -2000.0
 ## An invisible wall this far left of the start.
 @export var wall_margin := 160.0
-## x of the dash gate (thorns you have to dash through).
+## x of the dash gate (the grabbing tree you have to dash through).
 @export var dash_gate_x := -1350.0
 ## x of the shrine gate (opens when the orb is in the shrine).
 @export var shrine_gate_x := -500.0
@@ -49,6 +49,7 @@ extends Node2D
 const FONT_REGULAR := "res://MyChanges/Menu/Fonts/CormorantGaramond.ttf"
 const FONT_ITALIC := "res://MyChanges/Menu/Fonts/CormorantGaramond-Italic.ttf"
 const HOLDER_SCENE := preload("res://Scenes/Entities/orb_platform.tscn")
+const GRABBING_TREE := preload("res://MyChanges/Tutorial/GrabbingTree/grabbing_tree.gd")
 const GATE_WIDTH := 70.0
 
 var _player: Node2D
@@ -91,7 +92,7 @@ func _ready() -> void:
 	_orb = _player.get_node_or_null("Orb") as Node2D
 	_start_lane = int(_player.get("current_mask"))
 	_move_start()
-	_dash_gate = _make_gate(dash_gate_x, 11, false)
+	_dash_gate = _make_tree_gate(dash_gate_x)
 	_shrine_gate = _make_gate(shrine_gate_x, 23, true)
 	_shrine = HOLDER_SCENE.instantiate() as Node2D
 	_shrine.name = "TutorialShrine"
@@ -166,7 +167,7 @@ func _current_step() -> Array:
 	var steps := [
 		["walk", "", "[left]  [right]   to walk", px < dash_gate_x - 200.0],
 		["jump", "", "[jump]   to jump", _done.has("walk") and px < dash_gate_x - 200.0],
-		["dash", "the thorns", "[dash]   dash through them  -  nothing can touch you mid-dash",
+		["dash", "the grabbing tree", "[dash]   dash through it  -  nothing can touch you mid-dash",
 				absf(px - dash_gate_x) < 420.0],
 		["call_orb", "the sealed shrine", "[orb_toggle]   call your orb", near_shrine],
 		["give_orb", "the sealed shrine", "[orb_platform]   give your orb to the shrine", near_shrine],
@@ -413,15 +414,14 @@ func _update_dash_gate(delta: float) -> void:
 	if open != gate.open:
 		gate.open = open
 		gate.shape.set_deferred("disabled", open)
-	# Thorns rustle when you push into them, and part while you dash through.
+	# The tree shakes when you push into it, and flinches back while you dash through.
 	var touching := not open and absf(px - (dash_gate_x - GATE_WIDTH * 0.5 - 15.0)) < 6.0
 	gate.rustle = move_toward(gate.rustle, 1.0 if touching else 0.0, delta * 4.0)
 	gate.part = move_toward(gate.part, 1.0 if (dashing and inside) else 0.0, delta * 6.0)
-	for thorns in gate.thorns:
-		thorns.rustle = gate.rustle
-		thorns.part = gate.part
-		thorns.time = _time
-		thorns.queue_redraw()
+	var tree: GRABBING_TREE = gate.tree
+	tree.rustle = gate.rustle
+	tree.part = gate.part
+	tree.near = clampf(1.0 - (absf(px - dash_gate_x) - 80.0) / 400.0, 0.0, 1.0)
 
 
 func _update_shrine_gate(delta: float) -> void:
@@ -437,6 +437,21 @@ func _update_shrine_gate(delta: float) -> void:
 		thorns.open_amount = gate.progress
 		thorns.time = _time
 		thorns.queue_redraw()
+
+
+## The dash gate: an invisible wall with the grabbing tree standing on it. Its trunk is on
+## the wall, its arms reach left toward you as you come.
+func _make_tree_gate(x: float) -> Dictionary:
+	var wall := _make_wall(Vector2(x, floor_y), GATE_WIDTH)
+	wall.name = "TutorialGate"
+	var tree := GRABBING_TREE.new()
+	tree.name = "GrabbingTree"
+	tree.height = 300.0  # as tall as the thorn bush it replaced
+	tree.z_as_relative = false
+	tree.z_index = 2300  # behind the player: you pass through it
+	add_child(tree)
+	tree.global_position = Vector2(x, floor_y + 40.0)
+	return {"shape": wall.get_child(0), "tree": tree, "open": false, "rustle": 0.0, "part": 0.0}
 
 
 func _make_gate(x: float, seed_value: int, sealed: bool) -> Dictionary:

@@ -1,0 +1,120 @@
+extends Node2D
+## MyChanges: the grabbing tree that guards the dash lesson (it replaced the first thorn bush).
+##
+## Plays grabbing_tree_sheet.png (9 frames: arms out -> hands curl) back and forth, with
+## pauses at both ends. On top of that it sways and breathes a little, grabs faster when you
+## are close, shakes when you push into it, and flinches back when you dash through it.
+## The node's origin is where the trunk meets the ground.
+##
+## tutorial.gd sets `rustle`, `part` and `near` every frame.
+
+const SHEET := "res://MyChanges/Tutorial/GrabbingTree/grabbing_tree_sheet.png"
+const COLUMNS := 3
+const ROWS := 3
+const FRAME_COUNT := 9
+## Where the trunk stands in a frame (0..1 from the left).
+const TRUNK_X := 0.633
+## The eye in a frame (0..1).
+const EYE_POS := Vector2(0.352, 0.36)
+
+## Height of the tree in the world (the old thorn bush was about 300).
+@export var height := 300.0
+@export var frame_time := 0.085
+@export var eye_color := Color(1.0, 0.72, 0.38)
+
+## 0..1: you are pushing into it.
+var rustle := 0.0
+## 0..1: you are dashing through it.
+var part := 0.0
+## 0..1: how close you are.
+var near := 0.0
+
+var _sprite: Sprite2D
+var _glow: Sprite2D
+var _body: Node2D
+var _time := 0.0
+## Position in the back-and-forth loop: frames 0..8 then 7..1.
+var _step := 0
+var _wait := 0.0
+
+
+func _ready() -> void:
+	_body = Node2D.new()
+	add_child(_body)
+	_sprite = Sprite2D.new()
+	_sprite.texture = load(SHEET)
+	_sprite.hframes = COLUMNS
+	_sprite.vframes = ROWS
+	_sprite.centered = false
+	_body.add_child(_sprite)
+	var frame_size := _sprite.texture.get_size() / Vector2(COLUMNS, ROWS)
+	_sprite.position = Vector2(-TRUNK_X * frame_size.x, -frame_size.y)
+	_body.scale = Vector2.ONE * height / frame_size.y
+
+	# A soft amber glow over the eye.
+	_glow = Sprite2D.new()
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(1, 1, 1, 1))
+	gradient.set_color(1, Color(1, 1, 1, 0))
+	gradient.add_point(0.25, Color(1, 1, 1, 0.45))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 64
+	texture.height = 64
+	_glow.texture = texture
+	var material := CanvasItemMaterial.new()
+	material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_glow.material = material
+	_glow.scale = Vector2(1.6, 1.1)
+	_glow.position = _sprite.position + EYE_POS * frame_size
+	_body.add_child(_glow)
+	_wait = randf_range(0.3, 0.8)
+	_show_frame()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_animate(delta)
+	# Sway from the roots, a slow breath, a shake when pushed, and a flinch when dashed through.
+	var sway := sin(_time * 0.8) * 0.02 + sin(_time * 1.9 + 1.3) * 0.006
+	var shake := sin(_time * 40.0) * rustle * 0.025
+	_body.skew = sway + shake + part * 0.22
+	_body.rotation = sin(_time * 0.55) * 0.008 + part * 0.06
+	var breath := sin(_time * 1.4) * 0.01
+	var base_scale := height / (_sprite.texture.get_size().y / ROWS)
+	_body.scale = Vector2(base_scale * (1.0 - breath * 0.5 - part * 0.06), base_scale * (1.0 + breath))
+	_body.position.x = sin(_time * 37.0) * rustle * 2.0
+	# The eye glows brighter when you come close.
+	var pulse := 0.75 + 0.25 * sin(_time * 2.3)
+	_glow.modulate = Color(eye_color, (0.22 + near * 0.35) * pulse)
+
+
+## Back and forth through the frames: pause with the arms out, reach, curl the hands,
+## hold, and open again. It grabs faster when you are close.
+func _animate(delta: float) -> void:
+	var speed := 1.0 + near * 0.8
+	_wait -= delta * speed
+	if _wait > 0.0:
+		return
+	_step = (_step + 1) % (FRAME_COUNT * 2 - 2)
+	var frame := _current_frame()
+	if frame == 0:
+		_wait = randf_range(0.7, 1.4) * (1.0 - near * 0.6)  # arms out, waiting
+	elif frame == FRAME_COUNT - 1:
+		_wait = randf_range(0.35, 0.6)  # hands closed: hold the grab
+	elif frame == 3:
+		_wait = frame_time * 2.0  # the drawn middle pose gets a little longer
+	else:
+		_wait = frame_time
+	_show_frame()
+
+
+func _current_frame() -> int:
+	return _step if _step < FRAME_COUNT else FRAME_COUNT * 2 - 2 - _step
+
+
+func _show_frame() -> void:
+	_sprite.frame = _current_frame()

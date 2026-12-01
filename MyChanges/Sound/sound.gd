@@ -29,18 +29,19 @@ extends Node
 @export_range(-60.0, 6.0, 0.5) var deep_db := -16.0
 ## The creepy sounds that come now and then (twigs, groans, whispers, howl, bell).
 @export_range(-60.0, 6.0, 0.5) var creepy_db := -19.0
-## The whispers (your recording). Quiet: they only add depth.
-@export_range(-60.0, 6.0, 0.5) var whisper_db := -11.0
+## The voices that come now and then: your voice lines (voice_line_N.wav), or the old
+## whispers if those are removed. Quiet: they are part of the background.
+@export_range(-60.0, 6.0, 0.5) var whisper_db := -16.0
 ## Your own music (music.ogg / music.mp3 / music.wav in MyChanges/Sound), if you add one.
 @export_range(-60.0, 6.0, 0.5) var own_music_db := -14.0
 
 @export_group("Whispers")
-## A whisper every [shortest, longest] seconds, from a random side.
-@export var whisper_every := Vector2(15.0, 35.0)
+## A voice every [shortest, longest] seconds after the last one ends, from a random side.
+@export var whisper_every := Vector2(25.0, 60.0)
 ## How far to the side (px) the whispers come from: [nearest, farthest].
 @export var whisper_distance := Vector2(150.0, 400.0)
 ## Chance (0..1) that a second whisper answers from the other side.
-@export_range(0.0, 1.0, 0.05) var whisper_answer_chance := 0.35
+@export_range(0.0, 1.0, 0.05) var whisper_answer_chance := 0.0
 
 @export_group("Creepy forest")
 ## A creepy sound every [shortest, longest] seconds, from a random side.
@@ -102,6 +103,7 @@ var _whispers: Array[AudioStream] = []
 var _whisper_voice: AudioStreamPlayer2D
 var _whisper_timer := 0.0
 var _last_whisper: AudioStream
+var _whisper_bag: Array[AudioStream] = []
 var _answer_voice: AudioStreamPlayer2D
 var _answer_timer := -1.0
 var _last_side := 1.0
@@ -128,6 +130,7 @@ func _ready() -> void:
 	_step_player.max_polyphony = 3
 	_loop(DIR + "forest_loop.wav", "Ambience", forest_db)
 	_loop(DIR + "deep_loop.wav", "Ambience", deep_db)
+	var voices := ResourceLoader.exists(DIR + "voice_line_1.wav")
 	# Your own music, if there is a music file. Otherwise only the quiet drone.
 	var own_music := ""
 	for ext in ["ogg", "mp3", "wav"]:
@@ -141,8 +144,8 @@ func _ready() -> void:
 		_loop(DIR + "drone_loop.wav", "Music", music_db + drone_under_music_db)
 	for file in DirAccess.get_files_at(DIR):
 		file = file.trim_suffix(".import").trim_suffix(".remap")
-		if file.begins_with("creepy_whisper") and ResourceLoader.exists(DIR + "voice_whisper_1.wav"):
-			continue  # your real whispers replace the made-up ones
+		if file.begins_with("creepy_whisper") and (voices or ResourceLoader.exists(DIR + "voice_whisper_1.wav")):
+			continue  # your real voices replace the made-up whispers
 		if file.begins_with("creepy_") and file.ends_with(".wav") and not _creepy.has(DIR + file):
 			_creepy.append(DIR + file)
 	_creepy_voice = AudioStreamPlayer2D.new()
@@ -152,7 +155,8 @@ func _ready() -> void:
 	_creepy_voice.attenuation = 0.6
 	add_child(_creepy_voice)
 	_creepy_timer = randf_range(creepy_every.x * 0.5, creepy_every.y * 0.5)
-	_whispers = _numbered("voice_whisper_")
+	# Your voice lines replace the old whispers when they are there.
+	_whispers = _numbered("voice_line_") if voices else _numbered("voice_whisper_")
 	_whisper_voice = AudioStreamPlayer2D.new()
 	_whisper_voice.bus = "Ambience"
 	_whisper_voice.max_distance = 3000.0
@@ -160,7 +164,7 @@ func _ready() -> void:
 	add_child(_whisper_voice)
 	_answer_voice = _whisper_voice.duplicate() as AudioStreamPlayer2D
 	add_child(_answer_voice)
-	_whisper_timer = randf_range(6.0, 15.0)  # the first whisper comes soon
+	_whisper_timer = randf_range(12.0, 25.0)  # the first voice comes fairly soon
 	for sound in ["dash", "orb_summon", "orb_dismiss", "orb_place", "orb_recall", "crow_caw"]:
 		var p := _player_node("SFX", dash_db if sound == "dash" else orb_db)
 		p.stream = _crow_stream() if sound == "crow_caw" else load(DIR + sound + ".wav")
@@ -209,18 +213,23 @@ func _whisper_sounds(delta: float) -> void:
 	if _creepy_voice.playing:
 		_whisper_timer = 3.0  # wait for the other sound to finish
 		return
-	_whisper_timer = randf_range(whisper_every.x, whisper_every.y)
 	_last_side = -1.0 if randf() < 0.5 else 1.0
 	_whisper(_whisper_voice, _last_side, 0.0)
+	# The pause is counted from the end of this voice, so long lines never run into the next.
+	_whisper_timer = _whisper_voice.stream.get_length() + randf_range(whisper_every.x, whisper_every.y)
 	if randf() < whisper_answer_chance:
 		_answer_timer = randf_range(1.2, 2.5)
 
 
 ## One whisper: starts on one side of you and slowly drifts around behind you to the other.
 func _whisper(voice: AudioStreamPlayer2D, side: float, extra_db: float) -> void:
-	var choice: AudioStream = _whispers.pick_random()
-	while choice == _last_whisper and _whispers.size() > 1:
-		choice = _whispers.pick_random()
+	# Shuffled: every line plays once before any comes again, never the same twice in a row.
+	if _whisper_bag.is_empty():
+		_whisper_bag = _whispers.duplicate()
+		_whisper_bag.shuffle()
+		if _whisper_bag.size() > 1 and _whisper_bag[-1] == _last_whisper:
+			_whisper_bag.push_front(_whisper_bag.pop_back())
+	var choice: AudioStream = _whisper_bag.pop_back()
 	_last_whisper = choice
 	voice.stream = choice
 	voice.pitch_scale = randf_range(0.93, 1.02)

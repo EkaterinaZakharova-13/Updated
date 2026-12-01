@@ -12,6 +12,12 @@
   (`Tools/make_dash.rb`).
 - **Platform appears** (platform_appear.wav): from your recording `Luutavuorenkatu 8.m4a`: cut to
   the sound itself, soft fade, low rumble removed, a little forest echo (`Tools/make_unlock.rb`).
+- **Voices** (voice_line_1..24.wav): from your voice-lines recording (a .MOV from your phone),
+  cut into 24 lines at the pauses and made creepy: cleaned and evened out, lower with a slow
+  pitch wobble, a deep dragging undertone and a breathy whisper of the same words, darker, a
+  reverse-echo swell before each line and a long dark echo (`Tools/make_voices.rb`). The game
+  plays one now and then from a random side. They replace the whispers below, which are no
+  longer played while the voice lines are there.
 - **Whispers** (voice_whisper_1..4.wav): from your recording `Luutavuorenkatu.m4a`: cut into 4
   whispers at the natural pauses, a little lower, a faint deeper voice along with it, a long
   dark echo (`Tools/make_whispers.rb`). They replace the made-up creepy_whisper sounds.
