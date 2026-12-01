@@ -102,6 +102,7 @@ interact_from_any_layer = true
 follow_player_layers = false
 reveal_platform_paths = Array[NodePath]([NodePath("../LayerManager/Layer1/OrbCrate4BridgeLeft"), NodePath("../LayerManager/Layer1/OrbCrate4BridgeMiddle"), NodePath("../LayerManager/Layer1/OrbCrate4BridgeRight"), NodePath("../LayerManager/Layer1/OrbCrate4BridgeDeck")])
 reveal_platform_group = &"OrbCrate4Bridge"
+keep_revealed_platforms = true
 push_force = 400.0
 max_push_speed = 25.0
 smooth_push = true

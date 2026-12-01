@@ -8,6 +8,7 @@ const DEPTH_Z_STRIDE := 1024
 @export var follow_player_layers := true
 @export var reveal_platform_paths: Array[NodePath] = []
 @export var reveal_platform_group: StringName = &""
+@export var keep_revealed_platforms := false
 @export var push_force := 1450.0
 @export var max_push_speed := 150.0
 @export var idle_braking_strength := 1300.0
@@ -163,7 +164,8 @@ func release_orb(orb: Node2D) -> void:
 
 func _clear_orb_placement() -> void:
 	placed_orb = null
-	_set_reveal_platforms_active(false)
+	if not keep_revealed_platforms:
+		_set_reveal_platforms_active(false)
 	_orb_has_arrived = false
 	freeze = true
 	linear_velocity = Vector2.ZERO
