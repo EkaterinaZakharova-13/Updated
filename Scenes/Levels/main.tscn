@@ -426,6 +426,13 @@ metadata/_edit_use_anchors_ = true
 [node name="Layer2" type="Node2D" parent="LayerManager" unique_id=541892398]
 modulate = Color(0.8235294, 0.8235294, 0.8235294, 1)
 metadata/_edit_lock_ = true
+[node name="BoxSlammer5" parent="LayerManager/Layer2" unique_id=962080159 instance=ExtResource("9_box_slammer")]
+position = Vector2(5037.8, -38.6)
+scale = Vector2(0.75, 0.75)
+collision_layer = 2
+layer_number = 2
+activation_platform_path = NodePath("../../Layer1/Ground14MissingPlatform")
+hide_until_activation = false
 [node name="BoxSlammer2" parent="LayerManager/Layer2" unique_id=872127067 instance=ExtResource("9_box_slammer")]
 position = Vector2(2986, 352)
 scale = Vector2(0.75, 0.75)
@@ -713,8 +720,8 @@ position = Vector2(765, 523)
 [node name="TheHunter5" parent="LayerManager/Layer2" unique_id=1648377916 instance=ExtResource("6_hunter")]
 position = Vector2(4559, 523)
 scale = Vector2(0.425, 0.425)
-detection_radius = 448.0
-bite_radius = 178.0
+detection_radius = 256.0
+bite_radius = 64.0
 activation_platform_path = NodePath("../OrbPlatform3")
 damage_recoil_multiplier = 0.5
 [node name="TheHunter2" parent="LayerManager/Layer2" unique_id=2132306415 instance=ExtResource("6_hunter")]
@@ -810,6 +817,13 @@ scale = Vector2(16, 2)
 shape = SubResource("RectangleShape2D_rtip2")
 disabled = true
 [node name="Layer1" type="Node2D" parent="LayerManager" unique_id=990853741]
+[node name="BoxSlammer6" parent="LayerManager/Layer1" instance=ExtResource("9_box_slammer")]
+position = Vector2(4626.4, 110)
+scale = Vector2(0.75, 0.75)
+collision_layer = 4
+layer_number = 3
+activation_crate_path = NodePath("../../../OrbCrate4")
+hide_until_activation = false
 [node name="BoxSlammer3" parent="LayerManager/Layer1" unique_id=1423859032 instance=ExtResource("9_box_slammer")]
 position = Vector2(3300, 384)
 scale = Vector2(0.75, 0.75)

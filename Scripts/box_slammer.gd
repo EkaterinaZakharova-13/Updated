@@ -15,6 +15,7 @@ const DEPTH_Z_STRIDE := 1024
 @export var render_behind_target_path: NodePath
 @export var activation_crate_path: NodePath
 @export var activation_platform_path: NodePath
+@export var hide_until_activation := true
 
 @onready var player: Node2D = get_tree().get_first_node_in_group("Player") as Node2D
 @onready var damage_area: Area2D = $DamageArea
@@ -45,7 +46,7 @@ func _ready() -> void:
 		activation_platform = get_node_or_null(activation_platform_path) as Node2D
 	if _activation_required:
 		_movement_active = false
-		visible = false
+		visible = not hide_until_activation
 	_airborne_y = global_position.y
 	_slam_y = _airborne_y + slam_distance
 	_airborne_wait_remaining = airborne_pause_seconds
@@ -59,12 +60,20 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(activation_crate) and activation_crate.has_method("can_be_pushed"):
 			should_move = bool(activation_crate.call("can_be_pushed"))
 		elif is_instance_valid(activation_platform):
-			var platform_orb := activation_platform.get("placed_orb") as Node2D
-			should_move = (
-				is_instance_valid(platform_orb)
-				and bool(platform_orb.get("is_placed"))
-				and platform_orb.get("placed_platform") == activation_platform
-			)
+			var has_placed_orb_property := false
+			for property in activation_platform.get_property_list():
+				if StringName(property.get("name", "")) == &"placed_orb":
+					has_placed_orb_property = true
+					break
+			if has_placed_orb_property:
+				var platform_orb := activation_platform.get("placed_orb") as Node2D
+				should_move = (
+					is_instance_valid(platform_orb)
+					and bool(platform_orb.get("is_placed"))
+					and platform_orb.get("placed_platform") == activation_platform
+				)
+			else:
+				should_move = activation_platform.visible
 		if should_move != _movement_active:
 			_set_movement_active(should_move)
 		if not _movement_active:
@@ -87,13 +96,16 @@ func _physics_process(delta: float) -> void:
 			if _airborne_wait_remaining <= 0.0:
 				_start_slam()
 		SlamState.FALLING:
-			var collision := move_and_collide(Vector2(0.0, slam_speed * delta))
+			var remaining_to_limit := maxf(0.0, _slam_y - global_position.y)
+			var fall_step := minf(slam_speed * delta, remaining_to_limit)
+			var collision := move_and_collide(Vector2(0.0, fall_step))
 			if is_instance_valid(player) and damage_area.overlaps_body(player):
 				_try_damage_player(player)
 			if collision != null:
 				var hit_body := collision.get_collider() as Node2D
 				if hit_body == player:
 					_try_damage_player(player)
+			if collision != null or global_position.y >= _slam_y - 0.01:
 				_state = SlamState.SLAMMED
 				_cooldown_remaining = cooldown_seconds
 				_damage_player_on_impact()
@@ -122,7 +134,7 @@ func _set_movement_active(active: bool) -> void:
 	_slam_y = _airborne_y + slam_distance
 	_needs_ground_alignment = active
 	if _activation_required:
-		visible = active
+		visible = active or not hide_until_activation
 	if just_activated and is_instance_valid(activation_glow):
 		activation_glow.emitting = true
 		activation_glow.restart()
@@ -147,7 +159,7 @@ func _align_slam_to_platform() -> bool:
 	if hit.is_empty():
 		return false
 	var half_height := body_shape.shape.get_rect().size.y * absf(body_shape.global_scale.y) * 0.5
-	_slam_y = float(hit.position.y) - half_height + 0.1
+	_slam_y = minf(float(hit.position.y) - half_height + 0.1, _airborne_y + slam_distance)
 	return true
 
 func _update_z_order() -> void:
