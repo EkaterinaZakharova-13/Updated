@@ -40,6 +40,9 @@ size = Vector2(143.36, 32)
 size = Vector2(4, 1.4367816)
 [sub_resource type="RectangleShape2D" id="Ground17ReturnBarrierShape"]
 size = Vector2(20, 220)
+
+[sub_resource type="RectangleShape2D" id="Ground9RightWallShape"]
+size = Vector2(20, 120)
 [sub_resource type="RectangleShape2D" id="OrbCrate4BridgeDeckShape"]
 size = Vector2(490.2, 1)
 [sub_resource type="RectangleShape2D" id="FallResetShape"]
@@ -130,6 +133,22 @@ ambient_color = 0.72
 [node name="Layer3" type="Node2D" parent="LayerManager" unique_id=1564593353]
 modulate = Color(0.646029, 0.646029, 0.646029, 1)
 metadata/_edit_lock_ = true
+
+[node name="BoxSlammer2" parent="LayerManager/Layer3" unique_id=872127067 instance=ExtResource("9_box_slammer")]
+position = Vector2(2986, 301)
+scale = Vector2(0.75, 0.75)
+collision_layer = 1
+layer_number = 1
+visual_layer_number = 1
+slam_distance = 136.0
+
+[node name="BoxSlammer3" parent="LayerManager/Layer3" unique_id=1423859032 instance=ExtResource("9_box_slammer")]
+position = Vector2(3300, 301)
+scale = Vector2(0.75, 0.75)
+collision_layer = 1
+layer_number = 1
+visual_layer_number = 1
+slam_distance = 136.0
 [node name="Ground" type="StaticBody2D" parent="LayerManager/Layer3" unique_id=1510906934]
 position = Vector2(0, 520)
 scale = Vector2(18, 0.5)
@@ -274,6 +293,7 @@ shape = SubResource("EscapeGateCollision")
 [node name="OrbPlatform" parent="LayerManager/Layer3" unique_id=252267087 instance=ExtResource("5_platform")]
 position = Vector2(2473, 278)
 scale = Vector2(0.58, 0.58)
+reveal_platform_paths = Array[NodePath]([NodePath("../../Layer1/Ground9RightWall")])
 [node name="OrbPlatform2" parent="LayerManager/Layer3" unique_id=205848536 instance=ExtResource("5_platform")]
 position = Vector2(1826.9999, 483.99997)
 scale = Vector2(0.58, 0.58)
@@ -433,14 +453,6 @@ collision_layer = 2
 layer_number = 2
 activation_platform_path = NodePath("../../Layer1/Ground14MissingPlatform")
 hide_until_activation = false
-[node name="BoxSlammer2" parent="LayerManager/Layer2" unique_id=872127067 instance=ExtResource("9_box_slammer")]
-position = Vector2(2986, 352)
-scale = Vector2(0.75, 0.75)
-collision_layer = 1
-[node name="BoxSlammer4" parent="LayerManager/Layer2" unique_id=1100659865 instance=ExtResource("9_box_slammer")]
-position = Vector2(3560, 352)
-scale = Vector2(0.75, 0.75)
-collision_layer = 1
 [node name="EscapeGateBlockerL2" type="AnimatableBody2D" parent="LayerManager/Layer2" unique_id=1807843335 groups=["EscapeGateBlockers"]]
 position = Vector2(2697, 327.5)
 scale = Vector2(1.375, 1.375)
@@ -708,6 +720,8 @@ scale = Vector2(0.58, 0.58)
 current_layer = 2
 platform_collision_enabled = false
 reveal_platform_paths = Array[NodePath]([NodePath("../../Layer3/OrbPlatform4Step1"), NodePath("../../Layer3/OrbPlatform4Step2"), NodePath("../../Layer3/OrbPlatform4Step3"), NodePath("../OrbPlatform4Step1Layer2Support"), NodePath("../OrbPlatform4Step2Layer2Support"), NodePath("../OrbPlatform4Step3Layer2Support"), NodePath("../../Layer1/OrbPlatform4Step1Layer1Support"), NodePath("../../Layer1/OrbPlatform4Step2Layer1Support"), NodePath("../../Layer1/OrbPlatform4Step3Layer1Support")])
+hide_revealed_platforms_on_recall = false
+deactivate_group_on_orb_placed = &"OrbCrate4Bridge"
 [node name="OrbPlatform5" parent="LayerManager/Layer2" unique_id=768000450 instance=ExtResource("5_platform")]
 position = Vector2(5229, 202.99998)
 scale = Vector2(0.58, 0.58)
@@ -739,7 +753,7 @@ bite_radius = 178.0
 activation_platform_path = NodePath("../../Layer3/OrbPlatform")
 damage_recoil_multiplier = 0.5
 [node name="TheHunter4" parent="LayerManager/Layer2" unique_id=1383860169 instance=ExtResource("6_hunter")]
-position = Vector2(1957, 314.99997)
+position = Vector2(1971.9999, 340)
 scale = Vector2(0.425, 0.425)
 detection_radius = 448.0
 bite_radius = 178.0
@@ -817,18 +831,21 @@ scale = Vector2(16, 2)
 shape = SubResource("RectangleShape2D_rtip2")
 disabled = true
 [node name="Layer1" type="Node2D" parent="LayerManager" unique_id=990853741]
+
+[node name="BoxSlammer4" parent="LayerManager/Layer1" unique_id=1100659865 instance=ExtResource("9_box_slammer")]
+position = Vector2(3560, 345)
+scale = Vector2(0.75, 0.75)
+collision_layer = 4
+layer_number = 2
+visual_layer_number = 2
+slam_distance = 136.0
 [node name="BoxSlammer6" parent="LayerManager/Layer1" instance=ExtResource("9_box_slammer")]
 position = Vector2(4626.4, 110)
 scale = Vector2(0.75, 0.75)
 collision_layer = 4
-layer_number = 3
+slam_distance = 152.0
 activation_crate_path = NodePath("../../../OrbCrate4")
 hide_until_activation = false
-[node name="BoxSlammer3" parent="LayerManager/Layer1" unique_id=1423859032 instance=ExtResource("9_box_slammer")]
-position = Vector2(3300, 384)
-scale = Vector2(0.75, 0.75)
-collision_layer = 2
-layer_number = 3
 [node name="Ground5" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=894772816]
 position = Vector2(1656, 584)
 scale = Vector2(1.2000008, 0.5)
@@ -1280,6 +1297,23 @@ offset_bottom = 64.0
 scale = Vector2(8, 1)
 color = Color(0.48668993, 0.43843925, 0.43103063, 1)
 metadata/_edit_use_anchors_ = true
+[node name="Ground9RightWall" type="StaticBody2D" parent="LayerManager/Layer1" groups=["LayerAgnostic", "LayerCollider"]]
+visible = false
+position = Vector2(2497, 161)
+collision_layer = 7
+collision_mask = 7
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground9RightWall"]
+position = Vector2(0, 60)
+shape = SubResource("Ground9RightWallShape")
+disabled = true
+
+[node name="WallVisual" type="ColorRect" parent="LayerManager/Layer1/Ground9RightWall"]
+offset_left = -10.0
+offset_right = 10.0
+offset_bottom = 120.0
+color = Color(0.055, 0.035, 0.045, 1)
+
 [node name="EscapeGateBlockerL1" type="AnimatableBody2D" parent="LayerManager/Layer1" unique_id=1872320783 groups=["EscapeGateBlockers"]]
 position = Vector2(2697, 359.5)
 scale = Vector2(1.375, 1.375)

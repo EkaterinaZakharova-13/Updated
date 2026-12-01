@@ -5,6 +5,7 @@ enum SlamState { AIRBORNE, FALLING, SLAMMED, RISING }
 const DEPTH_Z_STRIDE := 1024
 
 @export_range(1, 3, 1) var layer_number := 2
+@export_range(0, 3, 1) var visual_layer_number := 0
 @export_range(32.0, 400.0, 4.0) var slam_distance := 136.0
 @export_range(240.0, 4000.0, 40.0) var slam_speed := 900.0
 @export_range(8.0, 240.0, 4.0) var rise_speed := 56.0
@@ -35,6 +36,7 @@ var _airborne_wait_remaining := 0.0
 var _state := SlamState.AIRBORNE
 var _has_damaged_this_slam := false
 var _needs_ground_alignment := true
+var _ignores_player_during_slam := false
 
 func _ready() -> void:
 	if not render_behind_target_path.is_empty():
@@ -117,6 +119,7 @@ func _physics_process(delta: float) -> void:
 		SlamState.RISING:
 			global_position.y = move_toward(global_position.y, _airborne_y, rise_speed * delta)
 			if is_equal_approx(global_position.y, _airborne_y):
+				_set_player_collision_ignored(false)
 				_state = SlamState.AIRBORNE
 				_airborne_wait_remaining = airborne_pause_seconds
 				if animated_sprite.animation != "Idle":
@@ -124,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	_update_z_order()
 
 func _set_movement_active(active: bool) -> void:
+	_set_player_collision_ignored(false)
 	var just_activated := active and not _movement_active
 	_movement_active = active
 	global_position.y = _airborne_y
@@ -141,10 +145,22 @@ func _set_movement_active(active: bool) -> void:
 	animated_sprite.play("Idle")
 
 func _start_slam() -> void:
+	_set_player_collision_ignored(true)
 	_state = SlamState.FALLING
 	_has_damaged_this_slam = false
 	animated_sprite.play("Slam")
 
+func _set_player_collision_ignored(ignored: bool) -> void:
+	if not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("Player") as Node2D
+	var player_body := player as PhysicsBody2D
+	if player_body == null or ignored == _ignores_player_during_slam:
+		return
+	if ignored:
+		add_collision_exception_with(player_body)
+	else:
+		remove_collision_exception_with(player_body)
+	_ignores_player_during_slam = ignored
 func _align_slam_to_platform() -> bool:
 # Probe only this slammer's assigned layer. The body mask includes all layers
 	# so it can hit the player and bridge, but landing must ignore other floors.
@@ -165,10 +181,11 @@ func _align_slam_to_platform() -> bool:
 func _update_z_order() -> void:
 	z_as_relative = false
 	var half_height := body_shape.shape.get_rect().size.y * absf(body_shape.global_scale.y) * 0.5
-	var depth_z := layer_number * DEPTH_Z_STRIDE + roundi(global_position.y + half_height) - 64
+	var render_layer := visual_layer_number if visual_layer_number > 0 else layer_number
+	var depth_z := render_layer * DEPTH_Z_STRIDE + roundi(global_position.y + half_height) - 64
 	if is_instance_valid(render_behind_target):
 		depth_z = render_behind_target.z_index - 1
-	elif is_instance_valid(player):
+	elif visual_layer_number <= 0 and is_instance_valid(player):
 		depth_z = player.z_index - 64
 	z_index = clampi(depth_z, -4096, 4096)
 
