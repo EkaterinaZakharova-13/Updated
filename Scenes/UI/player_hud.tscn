@@ -37,7 +37,7 @@ atlas = ExtResource("1_full")
 region = Rect2(428, 181, 410, 19)
 
 [sub_resource type="Shader" id="Shader_health_loss"]
-code = "shader_type canvas_item;\nuniform float health_fraction = 1.0;\nvoid fragment() {\n\tvec4 color = texture(TEXTURE, UV) * COLOR;\n\tfloat loss = smoothstep(health_fraction, min(health_fraction + 0.015, 1.01), UV.x);\n\tcolor.a *= loss;\n\tCOLOR = color;\n}"
+code = "shader_type canvas_item;\nuniform float health_fraction = 1.0;\nuniform vec2 uv_x_region = vec2(0.0, 1.0);\nvoid fragment() {\n\tvec4 color = texture(TEXTURE, UV) * COLOR;\n\tfloat local_x = clamp((UV.x - uv_x_region.x) / max(uv_x_region.y - uv_x_region.x, 0.0001), 0.0, 1.0);\n\tfloat loss = smoothstep(health_fraction, min(health_fraction + 0.015, 1.01), local_x);\n\tcolor.a *= loss;\n\tCOLOR = color;\n}"
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_health_loss"]
 shader = SubResource("Shader_health_loss")

@@ -44,6 +44,7 @@ const ANIM_BITE: StringName = &"TheHunterBite"
 
 var _attack_cooldown_remaining := 0.0
 var _bite_animation_playing := false
+var _has_bitten_player := false
 var _jump_form_active := false
 var _jump_sequence_completed := false
 var _is_reversing_jump := false
@@ -162,7 +163,9 @@ func _apply_bite_damage() -> bool:
 	player = hit_player
 	if require_matching_layer and int(hit_player.get("current_mask")) != layer_number:
 		return false
-	hit_player.call("take_damage_percent", bite_damage_percent, global_position, damage_recoil_multiplier)
+	var recoil_multiplier := damage_recoil_multiplier if _has_bitten_player else 0.0
+	hit_player.call("take_damage_percent", bite_damage_percent, global_position, recoil_multiplier)
+	_has_bitten_player = true
 	return true
 
 func _restore_form_after_bite() -> void:
