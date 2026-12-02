@@ -302,6 +302,8 @@ func _move_further() -> void:
 	if current_mask <= 1 or _is_standing_on_platform_with_group(&"LayerSwitchLocked") or has_overlapping_group_body("LayerCollider", further_check):
 		return
 	var target_layer := current_mask - 1
+	if target_layer == 1 and _is_standing_on_platform_with_group(&"LayerDownLocked"):
+		return
 	var carried_crate := _get_carried_orb_crate()
 	collision_mask = 0
 	global_position.y -= 32.0

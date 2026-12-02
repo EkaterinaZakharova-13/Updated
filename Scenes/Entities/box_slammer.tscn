@@ -1,11 +1,13 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://bmq83348pp2t0"]
 
-[ext_resource type="Script" path="res://Scripts/box_slammer.gd" id="1_slammer"]
-[ext_resource type="SpriteFrames" path="res://Assets/Entities/Enemies/Thwomp/box_slammer_animations.tres" id="2_frames"]
+[ext_resource type="Script" uid="uid://b38qjw1ydavxt" path="res://Scripts/box_slammer.gd" id="1_slammer"]
+[ext_resource type="SpriteFrames" uid="uid://mrgykvl7ljdw" path="res://Assets/Entities/Enemies/Thwomp/box_slammer_animations.tres" id="2_frames"]
+
+[sub_resource type="RectangleShape2D" id="BoxSlammerShape"]
+size = Vector2(94, 122.5)
 
 [sub_resource type="Gradient" id="ActivationGlowGradient"]
 colors = PackedColorArray(1, 1, 1, 0.9, 0.55, 0.86, 1, 0)
-offsets = PackedFloat32Array(0, 1)
 
 [sub_resource type="GradientTexture2D" id="ActivationGlowTexture"]
 gradient = SubResource("ActivationGlowGradient")
@@ -25,36 +27,35 @@ scale_min = 0.18
 scale_max = 0.42
 color = Color(0.48, 0.85, 1, 0.9)
 
-[sub_resource type="RectangleShape2D" id="BoxSlammerShape"]
-size = Vector2(104, 136)
-
-[node name="BoxSlammer" type="AnimatableBody2D"]
+[node name="BoxSlammer" type="AnimatableBody2D" unique_id=410540590]
 collision_layer = 0
 collision_mask = 7
 sync_to_physics = false
 script = ExtResource("1_slammer")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=454124926]
+position = Vector2(0, -2.25)
 shape = SubResource("BoxSlammerShape")
 
-[node name="DamageArea" type="Area2D" parent="."]
+[node name="DamageArea" type="Area2D" parent="." unique_id=1523117290]
 collision_layer = 0
-collision_mask = 1
+collision_mask = 7
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="DamageArea"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DamageArea" unique_id=714093927]
+position = Vector2(5, -4.5)
 shape = SubResource("BoxSlammerShape")
 
-[node name="ActivationGlow" type="GPUParticles2D" parent="."]
+[node name="ActivationGlow" type="GPUParticles2D" parent="." unique_id=405490509]
 position = Vector2(0, 24)
 emitting = false
 amount = 18
+texture = SubResource("ActivationGlowTexture")
 lifetime = 0.36
 one_shot = true
 explosiveness = 1.0
-texture = SubResource("ActivationGlowTexture")
 process_material = SubResource("ActivationGlowMaterial")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=473629518]
 scale = Vector2(0.4, 0.4)
 sprite_frames = ExtResource("2_frames")
 animation = &"Idle"

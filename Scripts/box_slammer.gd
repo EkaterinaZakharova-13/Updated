@@ -5,6 +5,7 @@ enum SlamState { AIRBORNE, FALLING, SLAMMED, RISING }
 const DEPTH_Z_STRIDE := 1024
 
 @export_range(1, 3, 1) var layer_number := 2
+@export_range(0, 3, 1) var visual_layer_number := 0
 @export_range(32.0, 400.0, 4.0) var slam_distance := 136.0
 @export_range(240.0, 4000.0, 40.0) var slam_speed := 900.0
 @export_range(8.0, 240.0, 4.0) var rise_speed := 56.0
@@ -15,6 +16,7 @@ const DEPTH_Z_STRIDE := 1024
 @export var render_behind_target_path: NodePath
 @export var activation_crate_path: NodePath
 @export var activation_platform_path: NodePath
+@export var hide_until_activation := true
 
 @onready var player: Node2D = get_tree().get_first_node_in_group("Player") as Node2D
 @onready var damage_area: Area2D = $DamageArea
@@ -34,6 +36,7 @@ var _airborne_wait_remaining := 0.0
 var _state := SlamState.AIRBORNE
 var _has_damaged_this_slam := false
 var _needs_ground_alignment := true
+var _ignores_player_during_slam := false
 
 func _ready() -> void:
 	if not render_behind_target_path.is_empty():
@@ -45,7 +48,7 @@ func _ready() -> void:
 		activation_platform = get_node_or_null(activation_platform_path) as Node2D
 	if _activation_required:
 		_movement_active = false
-		visible = false
+		visible = not hide_until_activation
 	_airborne_y = global_position.y
 	_slam_y = _airborne_y + slam_distance
 	_airborne_wait_remaining = airborne_pause_seconds
@@ -59,12 +62,20 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(activation_crate) and activation_crate.has_method("can_be_pushed"):
 			should_move = bool(activation_crate.call("can_be_pushed"))
 		elif is_instance_valid(activation_platform):
-			var platform_orb := activation_platform.get("placed_orb") as Node2D
-			should_move = (
-				is_instance_valid(platform_orb)
-				and bool(platform_orb.get("is_placed"))
-				and platform_orb.get("placed_platform") == activation_platform
-			)
+			var has_placed_orb_property := false
+			for property in activation_platform.get_property_list():
+				if StringName(property.get("name", "")) == &"placed_orb":
+					has_placed_orb_property = true
+					break
+			if has_placed_orb_property:
+				var platform_orb := activation_platform.get("placed_orb") as Node2D
+				should_move = (
+					is_instance_valid(platform_orb)
+					and bool(platform_orb.get("is_placed"))
+					and platform_orb.get("placed_platform") == activation_platform
+				)
+			else:
+				should_move = activation_platform.visible
 		if should_move != _movement_active:
 			_set_movement_active(should_move)
 		if not _movement_active:
@@ -87,13 +98,16 @@ func _physics_process(delta: float) -> void:
 			if _airborne_wait_remaining <= 0.0:
 				_start_slam()
 		SlamState.FALLING:
-			var collision := move_and_collide(Vector2(0.0, slam_speed * delta))
+			var remaining_to_limit := maxf(0.0, _slam_y - global_position.y)
+			var fall_step := minf(slam_speed * delta, remaining_to_limit)
+			var collision := move_and_collide(Vector2(0.0, fall_step))
 			if is_instance_valid(player) and damage_area.overlaps_body(player):
 				_try_damage_player(player)
 			if collision != null:
 				var hit_body := collision.get_collider() as Node2D
 				if hit_body == player:
 					_try_damage_player(player)
+			if collision != null or global_position.y >= _slam_y - 0.01:
 				_state = SlamState.SLAMMED
 				_cooldown_remaining = cooldown_seconds
 				_damage_player_on_impact()
@@ -105,6 +119,7 @@ func _physics_process(delta: float) -> void:
 		SlamState.RISING:
 			global_position.y = move_toward(global_position.y, _airborne_y, rise_speed * delta)
 			if is_equal_approx(global_position.y, _airborne_y):
+				_set_player_collision_ignored(false)
 				_state = SlamState.AIRBORNE
 				_airborne_wait_remaining = airborne_pause_seconds
 				if animated_sprite.animation != "Idle":
@@ -112,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	_update_z_order()
 
 func _set_movement_active(active: bool) -> void:
+	_set_player_collision_ignored(false)
 	var just_activated := active and not _movement_active
 	_movement_active = active
 	global_position.y = _airborne_y
@@ -122,17 +138,29 @@ func _set_movement_active(active: bool) -> void:
 	_slam_y = _airborne_y + slam_distance
 	_needs_ground_alignment = active
 	if _activation_required:
-		visible = active
+		visible = active or not hide_until_activation
 	if just_activated and is_instance_valid(activation_glow):
 		activation_glow.emitting = true
 		activation_glow.restart()
 	animated_sprite.play("Idle")
 
 func _start_slam() -> void:
+	_set_player_collision_ignored(true)
 	_state = SlamState.FALLING
 	_has_damaged_this_slam = false
 	animated_sprite.play("Slam")
 
+func _set_player_collision_ignored(ignored: bool) -> void:
+	if not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("Player") as Node2D
+	var player_body := player as PhysicsBody2D
+	if player_body == null or ignored == _ignores_player_during_slam:
+		return
+	if ignored:
+		add_collision_exception_with(player_body)
+	else:
+		remove_collision_exception_with(player_body)
+	_ignores_player_during_slam = ignored
 func _align_slam_to_platform() -> bool:
 # Probe only this slammer's assigned layer. The body mask includes all layers
 	# so it can hit the player and bridge, but landing must ignore other floors.
@@ -147,16 +175,17 @@ func _align_slam_to_platform() -> bool:
 	if hit.is_empty():
 		return false
 	var half_height := body_shape.shape.get_rect().size.y * absf(body_shape.global_scale.y) * 0.5
-	_slam_y = float(hit.position.y) - half_height + 0.1
+	_slam_y = minf(float(hit.position.y) - half_height + 0.1, _airborne_y + slam_distance)
 	return true
 
 func _update_z_order() -> void:
 	z_as_relative = false
 	var half_height := body_shape.shape.get_rect().size.y * absf(body_shape.global_scale.y) * 0.5
-	var depth_z := layer_number * DEPTH_Z_STRIDE + roundi(global_position.y + half_height) - 64
+	var render_layer := visual_layer_number if visual_layer_number > 0 else layer_number
+	var depth_z := render_layer * DEPTH_Z_STRIDE + roundi(global_position.y + half_height) - 64
 	if is_instance_valid(render_behind_target):
 		depth_z = render_behind_target.z_index - 1
-	elif is_instance_valid(player):
+	elif visual_layer_number <= 0 and is_instance_valid(player):
 		depth_z = player.z_index - 64
 	z_index = clampi(depth_z, -4096, 4096)
 

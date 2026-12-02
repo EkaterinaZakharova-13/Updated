@@ -11,6 +11,8 @@ const GROUND10_SCENE: PackedScene = preload("res://Scenes/Entities/ground_10.tsc
 @export var interact_from_any_layer := false
 @export var ground_parent_path: NodePath
 @export var reveal_platform_paths: Array[NodePath] = []
+@export var hide_revealed_platforms_on_recall := true
+@export var deactivate_group_on_orb_placed: StringName = &""
 @export var ground_position := Vector2(1828.8, 584.0)
 @export_range(1, 3, 1) var ground_collision_layer := 3
 
@@ -71,6 +73,7 @@ func on_orb_arrived(orb: Node2D) -> void:
 		_set_occupied(true)
 		_spawn_ground10()
 		_set_reveal_platform_active(true)
+		_set_group_active(deactivate_group_on_orb_placed, false)
 		orb_placed.emit()
 
 func release_orb(orb: Node2D) -> void:
@@ -79,6 +82,8 @@ func release_orb(orb: Node2D) -> void:
 
 	placed_orb = null
 	_set_occupied(false)
+	if hide_revealed_platforms_on_recall:
+		_set_reveal_platform_active(false)
 	if not ground_parent_path.is_empty():
 		_set_ground10_active(false)
 	orb_recalled.emit()
@@ -109,6 +114,17 @@ func _set_reveal_platform_active(active: bool) -> void:
 		if collision_shape != null:
 			collision_shape.set_deferred("disabled", not active)
 
+func _set_group_active(group_name: StringName, active: bool) -> void:
+	if group_name == &"":
+		return
+	for node in get_tree().get_nodes_in_group(group_name):
+		var platform := node as Node2D
+		if platform == null:
+			continue
+		platform.visible = active
+		var collision_shape := platform.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if collision_shape != null:
+			collision_shape.set_deferred("disabled", not active)
 func _set_ground10_active(active: bool) -> void:
 	if is_instance_valid(ground_instance):
 		ground_instance.visible = active
