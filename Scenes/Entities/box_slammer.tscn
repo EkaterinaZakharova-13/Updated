@@ -4,7 +4,7 @@
 [ext_resource type="SpriteFrames" uid="uid://mrgykvl7ljdw" path="res://Assets/Entities/Enemies/Thwomp/box_slammer_animations.tres" id="2_frames"]
 
 [sub_resource type="RectangleShape2D" id="BoxSlammerShape"]
-size = Vector2(94, 122.5)
+size = Vector2(81, 97)
 
 [sub_resource type="Gradient" id="ActivationGlowGradient"]
 colors = PackedColorArray(1, 1, 1, 0.9, 0.55, 0.86, 1, 0)
@@ -34,7 +34,7 @@ sync_to_physics = false
 script = ExtResource("1_slammer")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=454124926]
-position = Vector2(0, -2.25)
+position = Vector2(3.5, -7)
 shape = SubResource("BoxSlammerShape")
 
 [node name="DamageArea" type="Area2D" parent="." unique_id=1523117290]
@@ -42,7 +42,7 @@ collision_layer = 0
 collision_mask = 7
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DamageArea" unique_id=714093927]
-position = Vector2(5, -4.5)
+position = Vector2(3.5, -7)
 shape = SubResource("BoxSlammerShape")
 
 [node name="ActivationGlow" type="GPUParticles2D" parent="." unique_id=405490509]

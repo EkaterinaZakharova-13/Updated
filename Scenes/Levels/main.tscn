@@ -122,7 +122,7 @@ max_push_speed = 8.0
 smooth_push = true
 smooth_push_acceleration = 45.0
 [node name="OrbCrate3" parent="." unique_id=2134492367 instance=ExtResource("3_crate")]
-position = Vector2(1368, 317)
+position = Vector2(1476, 321.2)
 scale = Vector2(0.8, 0.8)
 current_layer = 3
 match_player_layer_on_interact = true
@@ -138,17 +138,17 @@ metadata/_edit_lock_ = true
 position = Vector2(2986, 301)
 scale = Vector2(0.75, 0.75)
 collision_layer = 1
-layer_number = 1
-visual_layer_number = 1
-slam_distance = 136.0
+layer_number = 2
+visual_layer_number = 2
+slam_distance = 220.0
 
 [node name="BoxSlammer3" parent="LayerManager/Layer3" unique_id=1423859032 instance=ExtResource("9_box_slammer")]
 position = Vector2(3300, 301)
 scale = Vector2(0.75, 0.75)
 collision_layer = 1
-layer_number = 1
-visual_layer_number = 1
-slam_distance = 136.0
+layer_number = 2
+visual_layer_number = 2
+slam_distance = 220.0
 [node name="Ground" type="StaticBody2D" parent="LayerManager/Layer3" unique_id=1510906934]
 position = Vector2(0, 520)
 scale = Vector2(18, 0.5)
@@ -752,13 +752,6 @@ detection_radius = 448.0
 bite_radius = 178.0
 activation_platform_path = NodePath("../../Layer3/OrbPlatform")
 damage_recoil_multiplier = 0.5
-[node name="TheHunter4" parent="LayerManager/Layer2" unique_id=1383860169 instance=ExtResource("6_hunter")]
-position = Vector2(1971.9999, 340)
-scale = Vector2(0.425, 0.425)
-detection_radius = 448.0
-bite_radius = 178.0
-activation_platform_path = NodePath("../../Layer3/OrbPlatform")
-damage_recoil_multiplier = 0.5
 [node name="Ground13SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer2" unique_id=2031594528 groups=["LayerDownLocked", "LayerSwitchLocked"]]
 position = Vector2(4353, 288.536)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer2/Ground13SupportPlatform" unique_id=1343245515]
@@ -838,7 +831,7 @@ scale = Vector2(0.75, 0.75)
 collision_layer = 4
 layer_number = 2
 visual_layer_number = 2
-slam_distance = 136.0
+slam_distance = 220.0
 [node name="BoxSlammer6" parent="LayerManager/Layer1" instance=ExtResource("9_box_slammer")]
 position = Vector2(4626.4, 110)
 scale = Vector2(0.75, 0.75)
@@ -1163,7 +1156,7 @@ scale = Vector2(8, 1)
 color = Color(0.48668993, 0.43843925, 0.43103063, 1)
 metadata/_edit_use_anchors_ = true
 [node name="Ground10Left" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=2134492359 groups=["LayerDownLocked", "LayerSwitchLocked"]]
-position = Vector2(1295.0001, 363)
+position = Vector2(1409.2, 366)
 scale = Vector2(1.7, 0.5)
 metadata/_edit_group_ = true
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground10Left" unique_id=2134492360]
@@ -1183,7 +1176,7 @@ scale = Vector2(8, 1)
 color = Color(0.48668993, 0.43843925, 0.43103063, 1)
 metadata/_edit_use_anchors_ = true
 [node name="Ground10LeftPressurePlate" parent="LayerManager/Layer1" unique_id=2134492368 instance=ExtResource("8_pressure_plate")]
-position = Vector2(1309, 330)
+position = Vector2(1424.2, 334)
 scale = Vector2(0.75, 0.75)
 required_crate_path = NodePath("../../../OrbCrate3")
 controlled_platform_path = NodePath("../../Layer1/Ground7")
@@ -1657,7 +1650,7 @@ script = ExtResource("6_w0lsm")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1685416252]
 shape = SubResource("FallResetShape")
 [node name="MoveHint" parent="." unique_id=1075502944 instance=ExtResource("9_movement_hint")]
-position = Vector2(769, 387)
+position = Vector2(680, 330)
 hint_text = "Avoid the enemies by switching layers!"
 [node name="JumpHint" parent="." unique_id=665458064 instance=ExtResource("9_movement_hint")]
 position = Vector2(966, 431)

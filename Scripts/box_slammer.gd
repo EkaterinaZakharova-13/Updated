@@ -146,6 +146,8 @@ func _set_movement_active(active: bool) -> void:
 
 func _start_slam() -> void:
 	_set_player_collision_ignored(true)
+	# Land on this slammer's own lane floor, not on the floor of a lane behind it.
+	collision_mask = 1 << (layer_number - 1)
 	_state = SlamState.FALLING
 	_has_damaged_this_slam = false
 	animated_sprite.play("Slam")
@@ -175,7 +177,9 @@ func _align_slam_to_platform() -> bool:
 	if hit.is_empty():
 		return false
 	var half_height := body_shape.shape.get_rect().size.y * absf(body_shape.global_scale.y) * 0.5
-	_slam_y = minf(float(hit.position.y) - half_height + 0.1, _airborne_y + slam_distance)
+	# The shape sits a little off the body's origin, so measure to its real bottom edge.
+	var bottom_offset := (body_shape.global_position.y - global_position.y) + half_height
+	_slam_y = minf(float(hit.position.y) - bottom_offset + 0.1, _airborne_y + slam_distance)
 	return true
 
 func _update_z_order() -> void:

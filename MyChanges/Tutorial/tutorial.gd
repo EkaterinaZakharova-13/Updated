@@ -46,8 +46,7 @@ extends Node2D
 @export var thorn_rim_color := Color(0.6, 0.7, 0.88, 0.32)
 @export var seal_color := Color(1.0, 0.74, 0.42)
 
-const FONT_REGULAR := "res://MyChanges/Menu/Fonts/CormorantGaramond.ttf"
-const FONT_ITALIC := "res://MyChanges/Menu/Fonts/CormorantGaramond-Italic.ttf"
+const FONT_MARCELLUS := "res://Assets/UI/Fonts/Marcellus-Regular.ttf"
 const HOLDER_SCENE := preload("res://Scenes/Entities/orb_platform.tscn")
 const GRABBING_TREE := preload("res://MyChanges/Tutorial/GrabbingTree/grabbing_tree.gd")
 const GATE_WIDTH := 70.0
@@ -175,6 +174,9 @@ func _current_step() -> Array:
 		["lanes", "the hunter", "[further]  [closer]   step into another lane  -  it only sees its own",
 				absf(px - hunter_x) < 450.0 and px < hunter_x + 60.0],
 		["crate_orb", "the box", "[orb_platform]   put your orb in the box  -  the water will answer", _near(_crate, 300.0)],
+		["crate_lane", "the box", "[further]  [closer]   step into the box's lane  -  only there can you move it",
+				_near(_crate, 300.0) and _done.has("crate_orb") and not _done.has("crate_push")
+				and int(_player.get("current_mask")) != int(_crate.get("current_layer"))],
 		["crate_push", "the box", "walk into the box to push it",
 				_near(_crate, 300.0) and _done.has("crate_orb")],
 		["holder", "orb holder", "[orb_platform]   give your orb to the holder  -  a path appears",
@@ -219,17 +221,15 @@ func _update_prompt(delta: float) -> void:
 
 
 func _make_fonts() -> void:
-	var wght := TextServerManager.get_primary_interface().name_to_tag("wght")
+	# Marcellus has one weight, so the variations only change letter spacing.
 	_font_text = FontVariation.new()
-	_font_text.base_font = load(FONT_ITALIC)
-	_font_text.variation_opentype = {wght: 500}
+	_font_text.base_font = load(FONT_MARCELLUS)
+	_font_text.spacing_glyph = 1
 	_font_title = FontVariation.new()
-	_font_title.base_font = load(FONT_REGULAR)
-	_font_title.variation_opentype = {wght: 600}
+	_font_title.base_font = load(FONT_MARCELLUS)
 	_font_title.spacing_glyph = 4
 	_font_key = FontVariation.new()
-	_font_key.base_font = load(FONT_REGULAR)
-	_font_key.variation_opentype = {wght: 600}
+	_font_key.base_font = load(FONT_MARCELLUS)
 	_font_key.spacing_glyph = 1
 
 

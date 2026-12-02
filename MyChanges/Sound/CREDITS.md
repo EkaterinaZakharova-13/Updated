@@ -32,5 +32,8 @@ made-up crow_caw.wav, which is no longer used) were made with `Tools/make_sounds
 `Tools/make_creepy.rb`. No recordings.
 
 ## Font
+Marcellus (Assets/UI/Fonts/Marcellus-Regular.ttf), used for the level hints and tutorial bar,
+SIL Open Font License 1.1, see `Assets/UI/Fonts/OFL-Marcellus.txt`.
+
 Cormorant Garamond (MyChanges/Menu/Fonts), SIL Open Font License 1.1, see
 `MyChanges/Menu/Fonts/OFL-CormorantGaramond.txt`.

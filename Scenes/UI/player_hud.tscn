@@ -37,7 +37,7 @@ atlas = ExtResource("1_full")
 region = Rect2(428, 181, 410, 19)
 
 [sub_resource type="Shader" id="Shader_health_loss"]
-code = "shader_type canvas_item;\nuniform float health_fraction = 1.0;\nvoid fragment() {\n\tvec4 color = texture(TEXTURE, UV) * COLOR;\n\tfloat loss = smoothstep(health_fraction, min(health_fraction + 0.015, 1.01), UV.x);\n\tcolor.a *= loss;\n\tCOLOR = color;\n}"
+code = "shader_type canvas_item;\nuniform float health_fraction = 1.0;\n// The bar is an AtlasTexture, so UV spans the whole 1024 px image. These are the bar edges\n// in that image (x 428 and 838), used to map UV.x to 0..1 along the bar.\nuniform float region_start = 0.41796875;\nuniform float region_end = 0.818359375;\nvoid fragment() {\n\tvec4 color = texture(TEXTURE, UV) * COLOR;\n\tfloat bar_x = clamp((UV.x - region_start) / (region_end - region_start), 0.0, 1.0);\n\tfloat loss = smoothstep(health_fraction, min(health_fraction + 0.015, 1.01), bar_x);\n\tcolor.a *= loss;\n\tCOLOR = color;\n}"
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_health_loss"]
 shader = SubResource("Shader_health_loss")

@@ -76,7 +76,9 @@ extends Node
 }
 ## Platforms taken out (name of one of its original bodies).
 ##  - Ground5Support: the second stone, now part of the 1576 stone.
-@export var removed_platforms: PackedStringArray = ["Ground5SupportPlatform"]
+##  - Ground9RightWall, Ground17ReturnBarrier: walls that switch on later (orb in the gate
+##    pedestal / crystal taken from the glass dome). They showed up as a tiny floating tuft.
+@export var removed_platforms: PackedStringArray = ["Ground5SupportPlatform", "Ground9RightWall", "Ground17ReturnBarrier"]
 ## Things standing on a platform (crates, pressure plates, orb holders, hunters) move along
 ## when their platform moves, so nothing floats or sinks into a platform.
 @export var move_props_with_platforms := true

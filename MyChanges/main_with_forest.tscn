@@ -10,6 +10,8 @@
 [ext_resource type="Script" path="res://MyChanges/Effects/teammate_art.gd" id="8_teammate_art"]
 [ext_resource type="Script" path="res://MyChanges/Tutorial/tutorial.gd" id="9_tutorial"]
 [ext_resource type="Script" path="res://MyChanges/Sound/sound.gd" id="10_sound"]
+[ext_resource type="Script" path="res://MyChanges/Crates/crates.gd" id="11_crates"]
+[ext_resource type="Script" path="res://MyChanges/Respawn/respawn.gd" id="12_respawn"]
 
 [node name="MainWithForest" type="Node"]
 
@@ -19,6 +21,12 @@
 
 [node name="Platforms" type="Node" parent="."]
 script = ExtResource("7_platforms")
+
+[node name="Crates" type="Node" parent="."]
+script = ExtResource("11_crates")
+
+[node name="Respawn" type="Node" parent="."]
+script = ExtResource("12_respawn")
 
 [node name="DeepFloor" type="Node" parent="."]
 script = ExtResource("3_floor")
