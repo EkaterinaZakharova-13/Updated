@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cvwqiy3mokvlh"]
 
 [ext_resource type="PackedScene" uid="uid://bg81v0ep40pxn" path="res://Scenes/Levels/main.tscn" id="1_main"]
 [ext_resource type="PackedScene" uid="uid://bmi6f483rs2eo" path="res://MyChanges/Background/forest_background.tscn" id="2_forest"]
@@ -6,20 +6,20 @@
 [ext_resource type="Script" uid="uid://dq86fbswaqgcl" path="res://MyChanges/Background/firefly_swarm.gd" id="4_fireflies"]
 [ext_resource type="Script" uid="uid://ds04023x55b55" path="res://MyChanges/Water/water.gd" id="5_water"]
 [ext_resource type="Script" uid="uid://bb2tk8ej2pasb" path="res://MyChanges/Effects/glow_and_shadows.gd" id="6_effects"]
-[ext_resource type="Script" path="res://MyChanges/Platforms/platforms.gd" id="7_platforms"]
-[ext_resource type="Script" path="res://MyChanges/Effects/teammate_art.gd" id="8_teammate_art"]
-[ext_resource type="Script" path="res://MyChanges/Tutorial/tutorial.gd" id="9_tutorial"]
-[ext_resource type="Script" path="res://MyChanges/Sound/sound.gd" id="10_sound"]
+[ext_resource type="Script" uid="uid://dtjlpvy6wnubh" path="res://MyChanges/Platforms/platforms.gd" id="7_platforms"]
+[ext_resource type="Script" uid="uid://cpv6qpndbrv7p" path="res://MyChanges/Effects/teammate_art.gd" id="8_teammate_art"]
+[ext_resource type="Script" uid="uid://bcb85lqt03sqf" path="res://MyChanges/Tutorial/tutorial.gd" id="9_tutorial"]
+[ext_resource type="Script" uid="uid://ciwo2jdpmx8j7" path="res://MyChanges/Sound/sound.gd" id="10_sound"]
 [ext_resource type="Script" path="res://MyChanges/Crates/crates.gd" id="11_crates"]
 [ext_resource type="Script" path="res://MyChanges/Respawn/respawn.gd" id="12_respawn"]
 
-[node name="MainWithForest" type="Node"]
+[node name="MainWithForest" type="Node" unique_id=1958025903]
 
-[node name="ForestBackground" parent="." instance=ExtResource("2_forest")]
+[node name="ForestBackground" parent="." unique_id=1327959463 instance=ExtResource("2_forest")]
 
-[node name="Main" parent="." instance=ExtResource("1_main")]
+[node name="Main" parent="." unique_id=1172512855 instance=ExtResource("1_main")]
 
-[node name="Platforms" type="Node" parent="."]
+[node name="Platforms" type="Node" parent="." unique_id=585179578]
 script = ExtResource("7_platforms")
 
 [node name="Crates" type="Node" parent="."]
@@ -28,17 +28,17 @@ script = ExtResource("11_crates")
 [node name="Respawn" type="Node" parent="."]
 script = ExtResource("12_respawn")
 
-[node name="DeepFloor" type="Node" parent="."]
+[node name="DeepFloor" type="Node" parent="." unique_id=189334712]
 script = ExtResource("3_floor")
 
-[node name="Water" type="Node2D" parent="."]
+[node name="Water" type="Node2D" parent="." unique_id=1588714721]
 z_index = 500
 script = ExtResource("5_water")
 
-[node name="GlowAndShadows" type="Node" parent="."]
+[node name="GlowAndShadows" type="Node" parent="." unique_id=364158398]
 script = ExtResource("6_effects")
 
-[node name="FrontFireflies" type="Node2D" parent="."]
+[node name="FrontFireflies" type="Node2D" parent="." unique_id=561415957]
 z_index = 4000
 script = ExtResource("4_fireflies")
 count = 3
@@ -49,15 +49,14 @@ band_bottom = 500.0
 size_min = 34.0
 size_max = 48.0
 speed_min = 4.0
-speed_max = 10.0
 brightness = 0.8
 random_seed = 3
 
-[node name="TeammateArt" type="Node" parent="."]
+[node name="TeammateArt" type="Node" parent="." unique_id=1622231799]
 script = ExtResource("8_teammate_art")
 
-[node name="Tutorial" type="Node2D" parent="."]
+[node name="Tutorial" type="Node2D" parent="." unique_id=1438647361]
 script = ExtResource("9_tutorial")
 
-[node name="Sound" type="Node" parent="."]
+[node name="Sound" type="Node" parent="." unique_id=1440117355]
 script = ExtResource("10_sound")

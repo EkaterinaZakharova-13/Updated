@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://csof7u1fmw303"]
+
+[ext_resource type="Texture2D" uid="uid://dtlfcfheybw21" path="res://Assets/Block_tree.png" id="1_tree"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_block_tree"]
+resource_local_to_scene = true
+size = Vector2(43, 196)
+
+[node name="BlockTree" type="StaticBody2D" unique_id=31533800 groups=["LayerAgnostic", "LayerCollider"]]
+collision_layer = 7
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=158399195]
+position = Vector2(3.5, -98)
+shape = SubResource("RectangleShape2D_block_tree")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1621063388]
+position = Vector2(0, -110.125)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("1_tree")
