@@ -155,10 +155,9 @@ func _ready() -> void:
 		var receiver := get_node_or_null(path) as Node2D
 		if receiver:
 			_receiver_starts[receiver] = receiver.global_position
-	for node in level.find_children("*", "Area2D", true, false):
-		var script: Script = node.get_script()
-		if script and script.resource_path.ends_with("area_2d.gd"):
-			node.body_entered.connect(_on_fall_reset)
+	# Falling in the water no longer calls _on_fall_reset: MyChanges/Respawn reloads the
+	# whole level then, which resets every platform anyway. (Running it as well crashed the
+	# game: it waited a frame and woke up in the level that had just been unloaded.)
 	_loaded = true
 
 

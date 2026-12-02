@@ -139,16 +139,16 @@ position = Vector2(2986, 301)
 scale = Vector2(0.75, 0.75)
 collision_layer = 1
 layer_number = 2
-visual_layer_number = 2
-slam_distance = 220.0
+visual_layer_number = 3
+slam_distance = 280.0
 
 [node name="BoxSlammer3" parent="LayerManager/Layer3" unique_id=1423859032 instance=ExtResource("9_box_slammer")]
 position = Vector2(3300, 301)
 scale = Vector2(0.75, 0.75)
 collision_layer = 1
 layer_number = 2
-visual_layer_number = 2
-slam_distance = 220.0
+visual_layer_number = 3
+slam_distance = 280.0
 [node name="Ground" type="StaticBody2D" parent="LayerManager/Layer3" unique_id=1510906934]
 position = Vector2(0, 520)
 scale = Vector2(18, 0.5)
@@ -449,6 +449,7 @@ metadata/_edit_lock_ = true
 [node name="BoxSlammer5" parent="LayerManager/Layer2" unique_id=962080159 instance=ExtResource("9_box_slammer")]
 position = Vector2(5037.8, -38.6)
 scale = Vector2(0.75, 0.75)
+slam_distance = 148.0
 collision_layer = 2
 layer_number = 2
 activation_platform_path = NodePath("../../Layer1/Ground14MissingPlatform")
@@ -731,13 +732,6 @@ interact_from_any_layer = true
 reveal_platform_paths = Array[NodePath]([NodePath("../../Layer1/Ground16"), NodePath("../Ground16SupportPlatform"), NodePath("../../Layer3/Ground16SupportPlatform")])
 [node name="TheHunter" parent="LayerManager/Layer2" unique_id=80229388 instance=ExtResource("6_hunter")]
 position = Vector2(765, 523)
-[node name="TheHunter5" parent="LayerManager/Layer2" unique_id=1648377916 instance=ExtResource("6_hunter")]
-position = Vector2(4559, 523)
-scale = Vector2(0.425, 0.425)
-detection_radius = 256.0
-bite_radius = 64.0
-activation_platform_path = NodePath("../OrbPlatform3")
-damage_recoil_multiplier = 0.5
 [node name="TheHunter2" parent="LayerManager/Layer2" unique_id=2132306415 instance=ExtResource("6_hunter")]
 position = Vector2(2175, 525)
 scale = Vector2(0.425, 0.425)
@@ -830,13 +824,13 @@ position = Vector2(3560, 345)
 scale = Vector2(0.75, 0.75)
 collision_layer = 4
 layer_number = 2
-visual_layer_number = 2
-slam_distance = 220.0
+visual_layer_number = 3
+slam_distance = 280.0
 [node name="BoxSlammer6" parent="LayerManager/Layer1" instance=ExtResource("9_box_slammer")]
 position = Vector2(4626.4, 110)
 scale = Vector2(0.75, 0.75)
 collision_layer = 4
-slam_distance = 152.0
+slam_distance = 168.0
 activation_crate_path = NodePath("../../../OrbCrate4")
 hide_until_activation = false
 [node name="Ground5" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=894772816]

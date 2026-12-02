@@ -17,6 +17,10 @@ const DEPTH_Z_STRIDE := 1024
 @export var activation_crate_path: NodePath
 @export var activation_platform_path: NodePath
 @export var hide_until_activation := true
+## Hits you in every lane, and always falls all the way down to the bottom (front) lane.
+@export var hit_all_lanes := true
+## The lane whose floor it lands on when hit_all_lanes is on (3 = the front, lowest lane).
+@export_range(1, 3, 1) var bottom_lane := 3
 
 @onready var player: Node2D = get_tree().get_first_node_in_group("Player") as Node2D
 @onready var damage_area: Area2D = $DamageArea
@@ -146,8 +150,8 @@ func _set_movement_active(active: bool) -> void:
 
 func _start_slam() -> void:
 	_set_player_collision_ignored(true)
-	# Land on this slammer's own lane floor, not on the floor of a lane behind it.
-	collision_mask = 1 << (layer_number - 1)
+	# Land on the floor of the landing lane only, so it never stops early on a lane behind it.
+	collision_mask = _landing_mask()
 	_state = SlamState.FALLING
 	_has_damaged_this_slam = false
 	animated_sprite.play("Slam")
@@ -166,7 +170,7 @@ func _set_player_collision_ignored(ignored: bool) -> void:
 func _align_slam_to_platform() -> bool:
 # Probe only this slammer's assigned layer. The body mask includes all layers
 	# so it can hit the player and bridge, but landing must ignore other floors.
-	var collision_mask_for_layer := 1 << (layer_number - 1)
+	var collision_mask_for_layer := _landing_mask()
 	var query := PhysicsRayQueryParameters2D.create(
 		global_position,
 		global_position + Vector2(0.0, maxf(slam_distance + 500.0, 1000.0)),
@@ -181,6 +185,9 @@ func _align_slam_to_platform() -> bool:
 	var bottom_offset := (body_shape.global_position.y - global_position.y) + half_height
 	_slam_y = minf(float(hit.position.y) - bottom_offset + 0.1, _airborne_y + slam_distance)
 	return true
+
+func _landing_mask() -> int:
+	return 1 << ((bottom_lane if hit_all_lanes else layer_number) - 1)
 
 func _update_z_order() -> void:
 	z_as_relative = false
@@ -211,7 +218,7 @@ func _on_body_entered(body: Node2D) -> void:
 func _try_damage_player(body: Node2D) -> void:
 	if (_state != SlamState.FALLING and _state != SlamState.SLAMMED) or _has_damaged_this_slam or body != player:
 		return
-	if int(player.get("current_mask")) != layer_number:
+	if not hit_all_lanes and int(player.get("current_mask")) != layer_number:
 		return
 	if player.has_method("take_damage_percent"):
 		_has_damaged_this_slam = true
