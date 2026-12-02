@@ -20,6 +20,8 @@ extends Node
 @export var gravity := 1800.0
 ## A crate that falls this far below where it started goes back to its start.
 @export var lost_depth := 900.0
+## A crate sunk less than this into the floor is lifted out to sit on top of it (px).
+@export var max_step_up := 12.0
 
 const ALL_LANES := 7
 const DEPTH_Z_STRIDE := 1024
@@ -79,6 +81,10 @@ func _physics_process(delta: float) -> void:
 			_fall_speed[crate] = speed if free > step else 0.0
 		else:
 			_fall_speed[crate] = 0.0
+			# Sunk a little into the floor: lift it out so it sits exactly on top (otherwise it
+			# catches on the edge of the next floor, like the end of the OrbCrate4 bridge).
+			if free < -0.25 and free > -max_step_up:
+				_drop(crate, free)
 		var start: Vector2 = _starts[crate]
 		if crate.global_position.y > start.y + lost_depth:
 			_reset(crate, start)
@@ -112,13 +118,16 @@ func _free_below(crate: RigidBody2D, distance: float) -> float:
 	var shape_node := crate.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape_node == null or shape_node.shape == null:
 		return 0.0
-	# Start the check a little higher: a crate resting on the ground touches it, and a check
-	# that starts touching something ignores it (the crate would sink through).
-	const LIFT := 4.0
+	# Start the check higher: a crate resting on the ground touches it, and a check that
+	# starts touching something ignores it (the crate would sink through). Start from half
+	# the crate's height up: the physics box is not scaled with the crate (bodies drop their
+	# scale), so it reaches a few px into the floor, and a small lift missed thin floors like
+	# the OrbCrate4 bridge.
+	var lift := shape_node.shape.get_rect().size.y * 0.5 * absf(shape_node.global_scale.y)
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = shape_node.shape
-	query.transform = shape_node.global_transform.translated(Vector2(0.0, -LIFT))
-	query.motion = Vector2(0.0, distance + LIFT)
+	query.transform = shape_node.global_transform.translated(Vector2(0.0, -lift))
+	query.motion = Vector2(0.0, distance + lift)
 	query.collision_mask = ALL_LANES
 	query.margin = 0.05
 	var exclude := [crate.get_rid()]
@@ -126,12 +135,14 @@ func _free_below(crate: RigidBody2D, distance: float) -> float:
 		exclude.append((_player as CollisionObject2D).get_rid())
 	query.exclude = exclude
 	var result := crate.get_world_2d().direct_space_state.cast_motion(query)
-	return maxf(0.0, result[0] * (distance + LIFT) - LIFT)
+	# Negative: the crate is sunk this far into the floor.
+	return result[0] * (distance + lift) - lift
 
 
-## Moves the crate down. The crate script holds it at _layer_rest_y, so that moves too.
+## Moves the crate down (or up, for a negative amount). The crate script holds it at
+## _layer_rest_y, so that moves too.
 func _drop(crate: RigidBody2D, amount: float) -> void:
-	if amount <= 0.0:
+	if is_zero_approx(amount):
 		return
 	crate.global_position.y += amount
 	if "_layer_rest_y" in crate:

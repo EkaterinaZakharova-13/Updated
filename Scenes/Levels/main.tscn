@@ -44,7 +44,7 @@ size = Vector2(20, 220)
 [sub_resource type="RectangleShape2D" id="Ground9RightWallShape"]
 size = Vector2(20, 120)
 [sub_resource type="RectangleShape2D" id="OrbCrate4BridgeDeckShape"]
-size = Vector2(490.2, 1)
+size = Vector2(490.2, 22.27)
 [sub_resource type="RectangleShape2D" id="FallResetShape"]
 size = Vector2(1800, 32)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_asd15"]
@@ -721,7 +721,6 @@ scale = Vector2(0.58, 0.58)
 current_layer = 2
 platform_collision_enabled = false
 reveal_platform_paths = Array[NodePath]([NodePath("../../Layer3/OrbPlatform4Step1"), NodePath("../../Layer3/OrbPlatform4Step2"), NodePath("../../Layer3/OrbPlatform4Step3"), NodePath("../OrbPlatform4Step1Layer2Support"), NodePath("../OrbPlatform4Step2Layer2Support"), NodePath("../OrbPlatform4Step3Layer2Support"), NodePath("../../Layer1/OrbPlatform4Step1Layer1Support"), NodePath("../../Layer1/OrbPlatform4Step2Layer1Support"), NodePath("../../Layer1/OrbPlatform4Step3Layer1Support")])
-hide_revealed_platforms_on_recall = false
 deactivate_group_on_orb_placed = &"OrbCrate4Bridge"
 [node name="OrbPlatform5" parent="LayerManager/Layer2" unique_id=768000450 instance=ExtResource("5_platform")]
 position = Vector2(5229, 202.99998)
@@ -1423,6 +1422,7 @@ metadata/_edit_use_anchors_ = true
 visible = false
 position = Vector2(4598.1, 297.228)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/OrbCrate4BridgeDeck" unique_id=2146794724]
+position = Vector2(0, 10.3)
 shape = SubResource("OrbCrate4BridgeDeckShape")
 disabled = true
 [node name="WhiteBoxes" type="Node2D" parent="." unique_id=2058884979]
