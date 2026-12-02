@@ -264,6 +264,11 @@ func _find_group(lane_number: int, rect: Rect2) -> Dictionary:
 func _add(body: Node, lane_number: int) -> void:
 	if not is_instance_valid(body) or not body is StaticBody2D or body is AnimatableBody2D:
 		return
+	# Layer colliders such as BlockTree are obstacles, not walkable platforms.
+	# Turning their narrow collision shapes into island art creates a floating
+	# platform above the obstacle at runtime.
+	if body.is_in_group("LayerCollider"):
+		return
 	if body.has_meta("my_platform"):
 		return
 	for prefix in skip_names:

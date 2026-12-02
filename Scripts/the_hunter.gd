@@ -31,6 +31,8 @@ const ANIM_BITE: StringName = &"TheHunterBite"
 ])
 
 @export var activation_platform_path: NodePath
+@export var activation_signal_path: NodePath
+@export var hide_when_activation_platform_recalled := false
 
 @export_group("Attack")
 @export_range(0.0, 100.0, 0.5) var bite_damage_percent := 7.0
@@ -59,18 +61,30 @@ func _ready() -> void:
 	animated_sprite.frame_changed.connect(_apply_frame_alignment)
 	_apply_frame_alignment()
 	animated_sprite.play(ANIM_SPIKE)
-	if not activation_platform_path.is_empty():
+	if not activation_signal_path.is_empty():
+		visible = false
+		detection_area.monitoring = false
+		bite_area.monitoring = false
+		set_physics_process(false)
+		var source := get_node_or_null(activation_signal_path)
+		if source != null and source.has_signal("key_collected"):
+			source.connect("key_collected", _activate_hunter)
+		else:
+			push_warning("Hunter key activation source was not found: %s" % activation_signal_path)
+	elif not activation_platform_path.is_empty():
 		visible = false
 		detection_area.monitoring = false
 		bite_area.monitoring = false
 		set_physics_process(false)
 		var platform := get_node_or_null(activation_platform_path)
 		if platform != null and platform.has_signal("orb_placed"):
-			platform.connect("orb_placed", _on_orb_platform_placed)
+			platform.connect("orb_placed", _activate_hunter)
+			if hide_when_activation_platform_recalled and platform.has_signal("orb_recalled"):
+				platform.connect("orb_recalled", _deactivate_hunter)
 		else:
 			push_warning("Hunter activation platform was not found: %s" % activation_platform_path)
 
-func _on_orb_platform_placed() -> void:
+func _activate_hunter() -> void:
 	if visible:
 		return
 	visible = true
@@ -85,6 +99,12 @@ func _on_orb_platform_placed() -> void:
 	animated_sprite.play(ANIM_JUMP)
 	_apply_frame_alignment()
 	set_physics_process(true)
+
+func _deactivate_hunter() -> void:
+	visible = false
+	detection_area.monitoring = false
+	bite_area.monitoring = false
+	set_physics_process(false)
 
 func _physics_process(delta: float) -> void:
 	_attack_cooldown_remaining = maxf(0.0, _attack_cooldown_remaining - delta)

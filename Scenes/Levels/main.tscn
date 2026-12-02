@@ -8,9 +8,11 @@
 [ext_resource type="PackedScene" uid="uid://cuixeh0uak6yi" path="res://Scenes/Entities/the_hunter.tscn" id="6_hunter"]
 [ext_resource type="Script" uid="uid://b2g57ekc2hpvt" path="res://Scenes/Levels/area_2d.gd" id="6_w0lsm"]
 [ext_resource type="PackedScene" path="res://Scenes/Entities/escape_door.tscn" id="7_escape_door"]
+[ext_resource type="PackedScene" uid="uid://csof7u1fmw303" path="res://Scenes/Entities/block_tree.tscn" id="7_hlgat"]
 [ext_resource type="PackedScene" path="res://Scenes/Entities/pressure_plate.tscn" id="8_pressure_plate"]
 [ext_resource type="PackedScene" uid="uid://bmq83348pp2t0" path="res://Scenes/Entities/box_slammer.tscn" id="9_box_slammer"]
 [ext_resource type="PackedScene" path="res://Scenes/Entities/glass_dome.tscn" id="10_glass_dome"]
+[ext_resource type="PackedScene" uid="uid://crxj5o7w53va1" path="res://Scenes/Entities/key_door.tscn" id="11_key_door"]
 [ext_resource type="Shader" uid="uid://cqcgmn4t8a2m1" path="res://Assets/Objects/WatchingTree/tree_blend.gdshader" id="codex_bg_ext_1"]
 [ext_resource type="Texture2D" uid="uid://ogrcjstim8et" path="res://Assets/Objects/WatchingTree/tree8.png" id="codex_bg_ext_2"]
 [ext_resource type="PackedScene" path="res://Scenes/Entities/watching_tree.tscn" id="codex_bg_ext_3"]
@@ -52,16 +54,13 @@ size = Vector2(4, 1.4367816)
 [sub_resource type="RectangleShape2D" id="Ground17ReturnBarrierShape"]
 size = Vector2(20, 220)
 
-[sub_resource type="RectangleShape2D" id="Ground9RightWallShape"]
-size = Vector2(20, 120)
-
 [sub_resource type="RectangleShape2D" id="OrbCrate4BridgeDeckShape"]
 size = Vector2(490.2, 1)
 
 [sub_resource type="RectangleShape2D" id="FallResetShape"]
 size = Vector2(1800, 32)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_pgcb0"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_d3pra"]
 shader = ExtResource("codex_bg_ext_1")
 shader_parameter/next_frame = ExtResource("codex_bg_ext_2")
 shader_parameter/frame_blend = 0.0
@@ -111,7 +110,7 @@ scale = Vector2(38.34194, 6.5431304)
 color = Color(0.23546666, 0.4139393, 0.3771598, 1)
 
 [node name="Player" parent="." unique_id=456008934 instance=ExtResource("2_u872a")]
-position = Vector2(178, 337)
+position = Vector2(126, 416)
 
 [node name="OrbCrate" parent="." unique_id=1770349636 instance=ExtResource("3_crate")]
 position = Vector2(850, 504)
@@ -351,9 +350,8 @@ position = Vector2(0, 70)
 shape = SubResource("EscapeGateCollision")
 
 [node name="OrbPlatform" parent="LayerManager/Layer3" unique_id=252267087 instance=ExtResource("5_platform")]
-position = Vector2(2473, 278)
+position = Vector2(2376, 278)
 scale = Vector2(0.58, 0.58)
-reveal_platform_paths = Array[NodePath]([NodePath("../../Layer1/Ground9RightWall")])
 
 [node name="OrbPlatform2" parent="LayerManager/Layer3" unique_id=205848536 instance=ExtResource("5_platform")]
 position = Vector2(1826.9999, 483.99997)
@@ -429,10 +427,10 @@ shape = SubResource("Ground14SupportShape")
 one_way_collision = true
 
 [node name="Ground14SupportPlatform2" type="StaticBody2D" parent="LayerManager/Layer3" unique_id=442612247 groups=["LayerDownLocked", "LayerSwitchLocked"]]
-position = Vector2(5350, 325)
+position = Vector2(5451, 310)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer3/Ground14SupportPlatform2" unique_id=1106566573]
-position = Vector2(76.8, 43.864014)
+position = Vector2(65.0002, 148.86401)
 shape = SubResource("Ground14SupportShape")
 one_way_collision = true
 
@@ -544,6 +542,10 @@ offset_bottom = 64.0
 scale = Vector2(8, 1)
 color = Color(0.40764993, 0.36278275, 0.35530746, 1)
 metadata/_edit_use_anchors_ = true
+
+[node name="BlockTree" parent="LayerManager/Layer3" unique_id=31533800 instance=ExtResource("7_hlgat")]
+position = Vector2(2426, 290)
+scale = Vector2(1.235, 1.235)
 
 [node name="Layer2" type="Node2D" parent="LayerManager" unique_id=541892398]
 
@@ -885,7 +887,6 @@ scale = Vector2(0.58, 0.58)
 current_layer = 2
 platform_collision_enabled = false
 reveal_platform_paths = Array[NodePath]([NodePath("../../Layer3/OrbPlatform4Step1"), NodePath("../../Layer3/OrbPlatform4Step2"), NodePath("../../Layer3/OrbPlatform4Step3"), NodePath("../OrbPlatform4Step1Layer2Support"), NodePath("../OrbPlatform4Step2Layer2Support"), NodePath("../OrbPlatform4Step3Layer2Support"), NodePath("../../Layer1/OrbPlatform4Step1Layer1Support"), NodePath("../../Layer1/OrbPlatform4Step2Layer1Support"), NodePath("../../Layer1/OrbPlatform4Step3Layer1Support")])
-hide_revealed_platforms_on_recall = false
 deactivate_group_on_orb_placed = &"OrbCrate4Bridge"
 
 [node name="OrbPlatform5" parent="LayerManager/Layer2" unique_id=768000450 instance=ExtResource("5_platform")]
@@ -905,6 +906,7 @@ scale = Vector2(0.425, 0.425)
 detection_radius = 256.0
 bite_radius = 64.0
 activation_platform_path = NodePath("../OrbPlatform3")
+hide_when_activation_platform_recalled = true
 damage_recoil_multiplier = 0.5
 
 [node name="TheHunter2" parent="LayerManager/Layer2" unique_id=2132306415 instance=ExtResource("6_hunter")]
@@ -948,10 +950,10 @@ shape = SubResource("Ground14SupportShape")
 one_way_collision = true
 
 [node name="Ground14SupportPlatform2" type="StaticBody2D" parent="LayerManager/Layer2" unique_id=1618380922 groups=["LayerDownLocked", "LayerSwitchLocked"]]
-position = Vector2(5349, 347)
+position = Vector2(5450, 332)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer2/Ground14SupportPlatform2" unique_id=1874446609]
-position = Vector2(76.8, 23.864027)
+position = Vector2(65.0002, 128.86403)
 shape = SubResource("Ground14SupportShape")
 one_way_collision = true
 
@@ -1275,7 +1277,7 @@ color = Color(0.48668993, 0.43843925, 0.43103063, 1)
 metadata/_edit_use_anchors_ = true
 
 [node name="Ground18" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=990340119 groups=["LayerDownLocked", "LayerSwitchLocked"]]
-position = Vector2(5349, 387)
+position = Vector2(5438, 479)
 scale = Vector2(3.2, 0.348)
 metadata/_edit_group_ = true
 
@@ -1297,6 +1299,10 @@ offset_bottom = 64.0
 scale = Vector2(8, 1)
 color = Color(0.48668993, 0.43843925, 0.43103063, 1)
 metadata/_edit_use_anchors_ = true
+
+[node name="KeyDoor" parent="LayerManager/Layer1" unique_id=1245185465 instance=ExtResource("11_key_door")]
+position = Vector2(5596.2, 456)
+key_source_path = NodePath("../Ground17GlassDome")
 
 [node name="Ground15" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=1146852467 groups=["LayerDownLocked", "LayerSwitchLocked"]]
 position = Vector2(5159, 229.00002)
@@ -1323,6 +1329,7 @@ color = Color(0.48668993, 0.43843925, 0.43103063, 1)
 metadata/_edit_use_anchors_ = true
 
 [node name="Ground15RightBananaWall" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=2146794725 groups=["LayerSwitchLocked"]]
+visible = false
 position = Vector2(5312.6, 30.728)
 
 [node name="BananaVisual" type="Polygon2D" parent="LayerManager/Layer1/Ground15RightBananaWall" unique_id=2146794726]
@@ -1331,6 +1338,9 @@ polygon = PackedVector2Array(0, 0, 15, 8, 29, 21, 40, 39, 47, 59, 49, 80, 44, 10
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="LayerManager/Layer1/Ground15RightBananaWall" unique_id=2146794728]
 polygon = PackedVector2Array(0, 0, 15, 8, 29, 21, 40, 39, 47, 59, 49, 80, 44, 101, 34, 123, 22, 145, 8, 164, -8, 176, -16, 176, -4, 157, 8, 137, 19, 116, 28, 95, 33, 75, 33, 57, 28, 41, 19, 27, 9, 15, 0, 0)
+
+[node name="BlockTree" parent="LayerManager/Layer1/Ground15RightBananaWall" unique_id=458939900 instance=ExtResource("7_hlgat")]
+position = Vector2(-35.600098, 184.272)
 
 [node name="Ground16" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=1399390316 groups=["LayerDownLocked", "LayerSwitchLocked"]]
 visible = false
@@ -1570,23 +1580,6 @@ scale = Vector2(8, 1)
 color = Color(0.48668993, 0.43843925, 0.43103063, 1)
 metadata/_edit_use_anchors_ = true
 
-[node name="Ground9RightWall" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=1502715428 groups=["LayerAgnostic", "LayerCollider"]]
-visible = false
-position = Vector2(2497, 161)
-collision_layer = 7
-collision_mask = 7
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground9RightWall" unique_id=235128655]
-position = Vector2(0, 60)
-shape = SubResource("Ground9RightWallShape")
-disabled = true
-
-[node name="WallVisual" type="ColorRect" parent="LayerManager/Layer1/Ground9RightWall" unique_id=1964322707]
-offset_left = -10.0
-offset_right = 10.0
-offset_bottom = 120.0
-color = Color(0.055, 0.035, 0.045, 1)
-
 [node name="EscapeGateBlockerL1" type="AnimatableBody2D" parent="LayerManager/Layer1" unique_id=1872320783 groups=["EscapeGateBlockers"]]
 position = Vector2(2697, 359.5)
 scale = Vector2(1.375, 1.375)
@@ -1744,6 +1737,19 @@ position = Vector2(4598.1, 297.228)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/OrbCrate4BridgeDeck" unique_id=2146794724]
 shape = SubResource("OrbCrate4BridgeDeckShape")
 disabled = true
+
+[node name="BlockTree" parent="LayerManager/Layer1" unique_id=804254277 instance=ExtResource("7_hlgat")]
+position = Vector2(5273, 214)
+
+[node name="TheHunterInvisible1" parent="LayerManager/Layer1" unique_id=1558213539 instance=ExtResource("6_hunter")]
+position = Vector2(4851, 301)
+scale = Vector2(0.485, 0.485)
+activation_signal_path = NodePath("../Ground17GlassDome")
+
+[node name="TheHunterInvisible2" parent="LayerManager/Layer1" unique_id=504656987 instance=ExtResource("6_hunter")]
+position = Vector2(5118, 547)
+scale = Vector2(0.685, 0.685)
+activation_signal_path = NodePath("../Ground17GlassDome")
 
 [node name="WhiteBoxes" type="Node2D" parent="." unique_id=2058884979]
 
@@ -2010,7 +2016,7 @@ position = Vector2(1399, 189)
 flight_speed = 154.0
 
 [node name="WatchingTree" parent="." unique_id=960954324 instance=ExtResource("codex_bg_ext_3")]
-material = SubResource("ShaderMaterial_pgcb0")
+material = SubResource("ShaderMaterial_d3pra")
 position = Vector2(591.00006, 348)
 scale = Vector2(0.46000245, 0.42)
 

@@ -1,0 +1,51 @@
+[gd_scene format=3 uid="uid://crxj5o7w53va1"]
+
+[ext_resource type="Script" uid="uid://4ci4x4ecsft0" path="res://Scripts/key_door.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="DoorShape"]
+size = Vector2(70, 132)
+
+[sub_resource type="CircleShape2D" id="ApproachShape"]
+radius = 64.132675
+
+[node name="KeyDoor" type="StaticBody2D" unique_id=24699946 groups=["EndDoors"]]
+collision_mask = 0
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1824748208]
+position = Vector2(0, -66)
+shape = SubResource("DoorShape")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=1447535590]
+
+[node name="DoorFrame" type="Polygon2D" parent="Visuals" unique_id=110017247]
+color = Color(0.32, 0.24, 0.17, 1)
+polygon = PackedVector2Array(-40, 0, 40, 0, 40, -98, 34, -116, 22, -128, 0, -134, -22, -128, -34, -116, -40, -98)
+
+[node name="DoorLeaf" type="Node2D" parent="Visuals"]
+
+[node name="DoorPanel" type="Polygon2D" parent="Visuals/DoorLeaf" unique_id=1216593119]
+color = Color(0.075, 0.055, 0.06, 1)
+polygon = PackedVector2Array(-32, 0, 32, 0, 32, -98, 27, -112, 17, -121, 0, -126, -17, -121, -27, -112, -32, -98)
+
+[node name="DoorInset" type="Polygon2D" parent="Visuals/DoorLeaf" unique_id=1004236689]
+color = Color(0.12, 0.085, 0.075, 1)
+polygon = PackedVector2Array(-22, -12, 22, -12, 22, -96, 17, -106, 0, -112, -17, -106, -22, -96)
+
+[node name="DoorSeam" type="Line2D" parent="Visuals/DoorLeaf" unique_id=230615583]
+points = PackedVector2Array(0, -8, 0, -112)
+width = 1.5
+default_color = Color(0.035, 0.025, 0.03, 1)
+
+[node name="Knob" type="Polygon2D" parent="Visuals/DoorLeaf" unique_id=1435339383]
+position = Vector2(21, -60)
+color = Color(0.72, 0.57, 0.32, 1)
+polygon = PackedVector2Array(0, -4, 3, -3, 4, 0, 3, 3, 0, 4, -3, 3, -4, 0, -3, -3)
+
+[node name="ApproachArea" type="Area2D" parent="." unique_id=1255152334]
+position = Vector2(0, -64)
+collision_layer = 0
+collision_mask = 7
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ApproachArea" unique_id=450073325]
+shape = SubResource("ApproachShape")

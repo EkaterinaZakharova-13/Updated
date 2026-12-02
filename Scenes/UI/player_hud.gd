@@ -30,12 +30,14 @@ var current_vignette_strength := 0.0
 var elapsed_seconds := 0
 var damage_outline_tween: Tween
 var is_dead := false
+var is_ending := false
 var death_canvas: CanvasLayer
 var death_screen: Control
 var grayscale_overlay: ColorRect
 var death_wipe: Control
 var death_title: Label
 var death_started_msec := 0
+var ending_started_msec := 0
 
 const DEATH_WIPE_SCRIPT := preload("res://Scenes/UI/death_wipe.gd")
 const DEATH_FONT := "res://mending/Mending.otf"
@@ -43,6 +45,8 @@ const DEATH_GRAYSCALE_DURATION := 0.35
 const DEATH_GRAYSCALE_FADE_DURATION := 0.35
 const DEATH_WIPE_DURATION := 1.75
 const DEATH_BLACK_HOLD_DURATION := 0.15
+const ENDING_WIPE_DURATION := 1.75
+const ENDING_WHITE_HOLD_DURATION := 0.2
 
 func _ready() -> void:
 	# Keep this controller active so it can advance the death sequence during the pause.
@@ -63,9 +67,10 @@ func _ready() -> void:
 	elapsed_time_label.text = "Time: 0:00"
 	elapsed_timer.timeout.connect(_on_elapsed_timer_timeout)
 	elapsed_timer.start()
+	_connect_end_doors.call_deferred()
 
 func _on_player_damaged_percent(percent: float) -> void:
-	if is_dead:
+	if is_dead or is_ending:
 		return
 	_flash_damage_outline()
 	var damage_amount := max_health * clampf(percent, 0.0, 100.0) / 100.0
@@ -131,12 +136,13 @@ func _resize_death_screen() -> void:
 		death_screen.size = get_viewport().get_visible_rect().size
 
 func _show_death_screen() -> void:
-	if is_dead:
+	if is_dead or is_ending:
 		return
 	is_dead = true
 	death_started_msec = Time.get_ticks_msec()
 	death_screen.visible = true
 	grayscale_overlay.visible = true
+	death_wipe.call("set_wipe_color", Color(0.003, 0.002, 0.005))
 	death_wipe.call("set_progress", 0.0)
 	death_title.modulate.a = 0.0
 	get_tree().paused = true
@@ -180,6 +186,39 @@ func _finish_death_sequence() -> void:
 	is_dead = false
 	get_tree().paused = false
 
+
+func _connect_end_doors() -> void:
+	for door in get_tree().get_nodes_in_group("EndDoors"):
+		if door.has_signal("door_crossed") and not door.is_connected("door_crossed", _show_ending_screen):
+			door.connect("door_crossed", _show_ending_screen)
+
+
+func _show_ending_screen() -> void:
+	if is_dead or is_ending:
+		return
+	is_ending = true
+	ending_started_msec = Time.get_ticks_msec()
+	death_screen.visible = true
+	grayscale_overlay.visible = false
+	death_wipe.call("set_wipe_color", Color.WHITE)
+	death_wipe.call("set_progress", 0.0)
+	death_title.text = "THE END"
+	death_title.add_theme_color_override("font_color", Color(0.055, 0.045, 0.06))
+	death_title.add_theme_color_override("font_outline_color", Color.WHITE)
+	death_title.add_theme_constant_override("outline_size", 6)
+	death_title.modulate.a = 0.0
+	get_tree().paused = true
+
+
+func _update_ending_sequence() -> void:
+	var elapsed := float(Time.get_ticks_msec() - ending_started_msec) / 1000.0
+	var progress := clampf(elapsed / ENDING_WIPE_DURATION, 0.0, 1.0)
+	death_wipe.call("set_progress", progress * progress)
+	death_title.modulate.a = clampf(elapsed / 0.45, 0.0, 1.0)
+	if elapsed >= ENDING_WIPE_DURATION + ENDING_WHITE_HOLD_DURATION:
+		death_wipe.call("set_progress", 1.0)
+		death_title.modulate.a = 1.0
+
 func _flash_damage_outline() -> void:
 	if damage_outline_tween != null and damage_outline_tween.is_running():
 		damage_outline_tween.kill()
@@ -198,6 +237,9 @@ func _on_elapsed_timer_timeout() -> void:
 func _process(delta: float) -> void:
 	if is_dead:
 		_update_death_sequence()
+		return
+	if is_ending:
+		_update_ending_sequence()
 		return
 	if get_tree().paused:
 		return

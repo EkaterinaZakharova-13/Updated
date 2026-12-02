@@ -1,5 +1,7 @@
 extends Node2D
 
+signal key_collected
+
 @export var pressure_plate_path: NodePath
 @export var return_barrier_path: NodePath
 @export_range(0.2, 2.0, 0.05) var animation_duration := 0.65
@@ -37,6 +39,7 @@ func _on_collectible_body_entered(body: Node2D) -> void:
 	_item_collected = true
 	collectible.set_deferred("monitoring", false)
 	collectible.visible = false
+	key_collected.emit()
 	if _return_barrier == null:
 		return
 	_return_barrier.visible = true
