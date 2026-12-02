@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1ql302d67fqy"
-path="res://.godot/imported/02_far_trees.png-121c7cfd136f073315fba71caf1870d9.ctex"
+path="res://.godot/imported/02_far_trees.png-220cdfd7f9d5d894219c8c9126466a88.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://MyChanges/Background/Images/02_far_trees.png"
-dest_files=["res://.godot/imported/02_far_trees.png-121c7cfd136f073315fba71caf1870d9.ctex"]
+dest_files=["res://.godot/imported/02_far_trees.png-220cdfd7f9d5d894219c8c9126466a88.ctex"]
 
 [params]
 
