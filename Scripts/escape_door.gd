@@ -3,9 +3,12 @@ extends Node2D
 @export var platform_path: NodePath
 @export_range(0.2, 6.0, 0.1) var open_duration := 5.0
 
+const EXIT_CLEARANCE_X := 68.0
+
 var gate_tween: Tween
 var is_open := false
-var close_pending := false
+var is_fully_open := false
+var player_has_escaped := false
 var gate_visuals: Array[Node2D] = []
 var gate_blockers: Array[AnimatableBody2D] = []
 var blocker_collisions: Array[CollisionShape2D] = []
@@ -37,12 +40,18 @@ func _ready() -> void:
 	close_gate()
 
 func _process(_delta: float) -> void:
-	if close_pending and not _player_is_in_gate_clearance():
-		_close_gate_now()
+	if is_open and is_fully_open and not player_has_escaped:
+		var player := get_tree().get_first_node_in_group("Player") as Node2D
+		if player != null and player.global_position.x >= global_position.x + EXIT_CLEARANCE_X:
+			player_has_escaped = true
 
 func open_gate() -> void:
-	close_pending = false
+	if is_open and is_fully_open:
+		return
+	if not is_open:
+		player_has_escaped = false
 	is_open = true
+	is_fully_open = false
 	if gate_tween and gate_tween.is_running():
 		gate_tween.kill()
 	for shape in blocker_collisions:
@@ -61,28 +70,21 @@ func open_gate() -> void:
 	gate_tween.tween_callback(Callable(self, "_finish_open"))
 
 func close_gate() -> void:
-	if _player_is_in_gate_clearance():
-		close_pending = true
+	if player_has_escaped:
 		return
 	_close_gate_now()
 
 func _close_gate_now() -> void:
-	close_pending = false
-	is_open = false
 	if gate_tween and gate_tween.is_running():
 		gate_tween.kill()
+	is_open = false
+	is_fully_open = false
+	player_has_escaped = false
 	for visual in gate_visuals:
 		visual.scale = Vector2.ONE
 	for index in range(gate_blockers.size()):
 		gate_blockers[index].scale = blocker_closed_scales[index]
 		blocker_collisions[index].set_deferred("disabled", false)
-
-func _player_is_in_gate_clearance() -> bool:
-	var player := get_tree().get_first_node_in_group("Player") as Node2D
-	if player == null:
-		return false
-	var offset := player.global_position - global_position
-	return absf(offset.x) <= 68.0 and offset.y >= -140.0 and offset.y <= 35.0
 
 func _finish_open() -> void:
 	if not is_open:
@@ -91,3 +93,4 @@ func _finish_open() -> void:
 		visual.scale = Vector2(1, 0)
 	for shape in blocker_collisions:
 		shape.set_deferred("disabled", true)
+	is_fully_open = true

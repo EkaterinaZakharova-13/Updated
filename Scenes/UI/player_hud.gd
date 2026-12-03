@@ -12,6 +12,7 @@ extends Control
 @export var screen_effect_smoothing := 8.0
 
 @onready var sanity_fill_material: ShaderMaterial = $SanityFill.material as ShaderMaterial
+@onready var flower_glow_material: ShaderMaterial = $FlowerParticles.material as ShaderMaterial
 @onready var health_loss_material: ShaderMaterial = $HealthLoss.material as ShaderMaterial
 @onready var flower_particles: GPUParticles2D = $FlowerParticles
 @onready var particle_material: ParticleProcessMaterial = flower_particles.process_material as ParticleProcessMaterial
@@ -27,6 +28,7 @@ var depletion_flower_texture: Texture2D
 var normal_camera_zoom := Vector2.ONE
 var camera_zoom_initialized := false
 var current_vignette_strength := 0.0
+var flower_glow_phase := 0.0
 var elapsed_seconds := 0
 var damage_outline_tween: Tween
 var is_dead := false
@@ -58,6 +60,7 @@ func _ready() -> void:
 		player.connect("damaged_percent", _on_player_damaged_percent)
 	health = max_health
 	damage_outline.material.set_shader_parameter("strength", 0.0)
+	flower_glow_material.set_shader_parameter("strength", 0.0)
 	depletion_flower_texture = flower_particles.texture
 	flower_particles.emitting = false
 	_create_death_screen()
@@ -286,6 +289,7 @@ func _process(delta: float) -> void:
 		)
 		flower_particles.position.y = 115.0
 
+	_update_flower_glow(delta, sanity_is_changing)
 	_update_sanity_fill()
 	if is_zero_approx(sanity):
 		_show_death_screen()
@@ -313,6 +317,16 @@ func _update_screen_effects(delta: float, orb_is_active: bool, dash_is_active: b
 		target_zoom_multiplier = orb_zoom_multiplier
 	var target_zoom := normal_camera_zoom * target_zoom_multiplier
 	camera.zoom = camera.zoom.lerp(target_zoom, blend)
+
+func _update_flower_glow(delta: float, particles_active: bool) -> void:
+	if sanity >= 40.0 or not particles_active:
+		flower_glow_phase = 0.0
+		flower_glow_material.set_shader_parameter("strength", 0.0)
+		return
+	flower_glow_phase = fposmod(flower_glow_phase + delta * TAU * 1.35, TAU)
+	var pulse := 0.5 + 0.5 * sin(flower_glow_phase)
+	var strength := lerpf(0.25, 1.0, pulse)
+	flower_glow_material.set_shader_parameter("strength", strength)
 
 func _update_sanity_fill() -> void:
 	var depletion := clampf((100.0 - sanity) / 100.0, 0.0, 1.0)

@@ -13,6 +13,7 @@ const GROUND10_SCENE: PackedScene = preload("res://Scenes/Entities/ground_10.tsc
 @export var reveal_platform_paths: Array[NodePath] = []
 @export var hide_revealed_platforms_on_recall := true
 @export var deactivate_group_on_orb_placed: StringName = &""
+@export var reset_crate_path: NodePath
 @export var ground_position := Vector2(1828.8, 584.0)
 @export_range(1, 3, 1) var ground_collision_layer := 3
 
@@ -26,6 +27,7 @@ var placed_orb: Node2D
 var brightness_tween: Tween
 var ground_parent: Node2D
 var ground_instance: StaticBody2D
+var reset_crate: Node2D
 var reveal_platforms: Array[Node2D] = []
 
 func _ready() -> void:
@@ -34,6 +36,8 @@ func _ready() -> void:
 	interaction_area.body_exited.connect(_on_body_exited)
 	if not ground_parent_path.is_empty():
 		ground_parent = get_node_or_null(ground_parent_path) as Node2D
+	if not reset_crate_path.is_empty():
+		reset_crate = get_node_or_null(reset_crate_path) as Node2D
 	if not reveal_platform_paths.is_empty():
 		for path in reveal_platform_paths:
 			var platform := get_node_or_null(path) as Node2D
@@ -74,8 +78,12 @@ func on_orb_arrived(orb: Node2D) -> void:
 		_spawn_ground10()
 		_set_reveal_platform_active(true)
 		_set_group_active(deactivate_group_on_orb_placed, false)
+		_reset_linked_crate()
 		orb_placed.emit()
 
+func _reset_linked_crate() -> void:
+	if is_instance_valid(reset_crate) and reset_crate.has_method("reset_to_initial_position"):
+		reset_crate.call("reset_to_initial_position")
 func release_orb(orb: Node2D) -> void:
 	if placed_orb != orb:
 		return

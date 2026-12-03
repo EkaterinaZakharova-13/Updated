@@ -22,7 +22,6 @@
 [ext_resource type="Texture2D" uid="uid://ctyio373gn0p3" path="res://Assets/Entities/Enemies/Thwomp/Slam/slam_05.png" id="slam_05"]
 [ext_resource type="Texture2D" uid="uid://bkd1w5s4ueh4t" path="res://Assets/Entities/Enemies/Thwomp/Slam/slam_06.png" id="slam_06"]
 [ext_resource type="Texture2D" uid="uid://bilh3yvk3fssx" path="res://Assets/Entities/Enemies/Thwomp/Slam/slam_07.png" id="slam_07"]
-[ext_resource type="Texture2D" uid="uid://dv3cixfowq8g6" path="res://Assets/Entities/Enemies/Thwomp/Slam/slam_08.png" id="slam_08"]
 
 [resource]
 animations = [{
@@ -50,7 +49,7 @@ animations = [{
 }],
 "loop": 1,
 "name": &"Idle",
-"speed": 12.0
+"speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -76,9 +75,6 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": ExtResource("slam_07")
-}, {
-"duration": 1.0,
-"texture": ExtResource("slam_08")
 }],
 "loop": 0,
 "name": &"Slam",

@@ -145,9 +145,10 @@ smooth_push = true
 smooth_push_acceleration = 45.0
 
 [node name="OrbCrate3" parent="." unique_id=2134492367 instance=ExtResource("3_crate")]
-position = Vector2(1368, 317)
+position = Vector2(1368, 318.2)
 scale = Vector2(0.8, 0.8)
 match_player_layer_on_interact = true
+push_x_bounds = Vector2(1307.8, 1391.0)
 
 [node name="PlayerHUD" parent="." unique_id=1759663052 instance=ExtResource("4_hud")]
 
@@ -161,8 +162,9 @@ ambient_color = 0.72
 position = Vector2(2986, 301)
 scale = Vector2(0.75, 0.75)
 collision_layer = 1
-layer_number = 1
-visual_layer_number = 1
+visual_layer_number = 2
+slam_distance = 196.0
+render_behind_target_path = NodePath("../../../Player")
 
 [node name="BoxSlammer3" parent="LayerManager/Layer3" unique_id=1423859032 instance=ExtResource("9_box_slammer")]
 position = Vector2(3420, 301)
@@ -170,6 +172,7 @@ scale = Vector2(0.75, 0.75)
 collision_layer = 1
 layer_number = 1
 visual_layer_number = 1
+slam_distance = 196.0
 
 [node name="Ground" type="StaticBody2D" parent="LayerManager/Layer3" unique_id=1510906934]
 position = Vector2(0, 520)
@@ -888,6 +891,7 @@ current_layer = 2
 platform_collision_enabled = false
 reveal_platform_paths = Array[NodePath]([NodePath("../../Layer3/OrbPlatform4Step1"), NodePath("../../Layer3/OrbPlatform4Step2"), NodePath("../../Layer3/OrbPlatform4Step3"), NodePath("../OrbPlatform4Step1Layer2Support"), NodePath("../OrbPlatform4Step2Layer2Support"), NodePath("../OrbPlatform4Step3Layer2Support"), NodePath("../../Layer1/OrbPlatform4Step1Layer1Support"), NodePath("../../Layer1/OrbPlatform4Step2Layer1Support"), NodePath("../../Layer1/OrbPlatform4Step3Layer1Support")])
 deactivate_group_on_orb_placed = &"OrbCrate4Bridge"
+reset_crate_path = NodePath("../../../OrbCrate4")
 
 [node name="OrbPlatform5" parent="LayerManager/Layer2" unique_id=768000450 instance=ExtResource("5_platform")]
 position = Vector2(5229, 205)
@@ -1030,13 +1034,16 @@ disabled = true
 position = Vector2(3560, 345)
 scale = Vector2(0.75, 0.75)
 collision_layer = 4
-visual_layer_number = 2
+layer_number = 3
+visual_layer_number = 3
+slam_distance = 196.0
 
 [node name="BoxSlammer6" parent="LayerManager/Layer1" unique_id=112234706 instance=ExtResource("9_box_slammer")]
 position = Vector2(4626.4, 110)
 scale = Vector2(0.75, 0.75)
 collision_layer = 4
 slam_distance = 152.0
+damage_any_layer = true
 activation_crate_path = NodePath("../../../OrbCrate4")
 hide_until_activation = false
 

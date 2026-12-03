@@ -2,6 +2,14 @@
 
 [ext_resource type="Script" uid="uid://b38qjw1ydavxt" path="res://Scripts/box_slammer.gd" id="1_slammer"]
 [ext_resource type="SpriteFrames" uid="uid://mrgykvl7ljdw" path="res://Assets/Entities/Enemies/Thwomp/box_slammer_animations.tres" id="2_frames"]
+[ext_resource type="Shader" path="res://Assets/Entities/Enemies/Thwomp/box_slammer_tint.gdshader" id="3_tint_shader"]
+
+[sub_resource type="ShaderMaterial" id="BoxSlammerTintMaterial"]
+shader = ExtResource("3_tint_shader")
+shader_parameter/darken_amount = 0.25
+shader_parameter/desaturate_amount = 1.0
+shader_parameter/shadow_tint = Color(0.10, 0.11, 0.13, 1)
+shader_parameter/shadow_tint_strength = 0.72
 
 [sub_resource type="RectangleShape2D" id="BoxSlammerShape"]
 size = Vector2(94, 122.5)
@@ -55,7 +63,17 @@ one_shot = true
 explosiveness = 1.0
 process_material = SubResource("ActivationGlowMaterial")
 
+[node name="ImpactShockwave" type="Line2D" parent="."]
+visible = false
+z_index = -1
+position = Vector2(0, 59)
+points = PackedVector2Array(64, 0, 61.6, 4.7, 54.9, 9.2, 44.9, 13.1, 32, 16, 16.6, 17.7, 0, 18, -16.6, 17.7, -32, 16, -44.9, 13.1, -54.9, 9.2, -61.6, 4.7, -64, 0, -61.6, -4.7, -54.9, -9.2, -44.9, -13.1, -32, -16, -16.6, -17.7, 0, -18, 16.6, -17.7, 32, -16, 44.9, -13.1, 54.9, -9.2, 61.6, -4.7)
+closed = true
+width = 4.0
+default_color = Color(0.82, 0.65, 0.46, 0.9)
+antialiased = true
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=473629518]
+material = SubResource("BoxSlammerTintMaterial")
 scale = Vector2(0.4, 0.4)
 sprite_frames = ExtResource("2_frames")
 animation = &"Idle"

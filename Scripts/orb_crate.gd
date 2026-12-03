@@ -18,6 +18,7 @@ const DEPTH_Z_STRIDE := 1024
 @export var smooth_glide_deceleration := 70.0
 @export var push_contact_grace_period := 0.12
 @export_range(0.1, 1.0, 0.05) var stored_orb_scale := 0.5
+@export var push_x_bounds := Vector2.ZERO
 
 @onready var body_shape: CollisionShape2D = $CollisionShape2D
 @onready var orb_anchor: Marker2D = $OrbAnchor
@@ -33,6 +34,8 @@ var _push_force_received := false
 var _smooth_push_direction := 0.0
 var _smooth_push_remaining := 0.0
 var _layer_rest_y := 0.0
+var _initial_position := Vector2.ZERO
+var _initial_layer := 2
 
 func _ready() -> void:
 	add_to_group("OrbCrates")
@@ -47,6 +50,8 @@ func _ready() -> void:
 	# Keep the F-key interaction range the same when an individual crate is scaled.
 	interaction_area.global_scale = Vector2.ONE
 	_layer_rest_y = global_position.y
+	_initial_position = global_position
+	_initial_layer = current_layer
 	_apply_layer(current_layer)
 	interaction_area.body_entered.connect(_on_body_entered)
 	interaction_area.body_exited.connect(_on_body_exited)
@@ -113,6 +118,14 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 				body_velocity.x = 0.0
 	body_velocity.y = 0.0
 	var rest_transform := state.transform
+	if push_x_bounds.x < push_x_bounds.y:
+		var next_x := state.transform.origin.x + body_velocity.x * state.step
+		if next_x < push_x_bounds.x:
+			body_velocity.x = maxf(body_velocity.x, 0.0)
+			rest_transform.origin.x = maxf(rest_transform.origin.x, push_x_bounds.x)
+		elif next_x > push_x_bounds.y:
+			body_velocity.x = minf(body_velocity.x, 0.0)
+			rest_transform.origin.x = minf(rest_transform.origin.x, push_x_bounds.y)
 	rest_transform.origin.y = _layer_rest_y
 	state.transform = rest_transform
 	_push_force_received = false
@@ -199,6 +212,20 @@ func move_with_player(target_layer: int, vertical_offset: float) -> void:
 	linear_velocity = Vector2.ZERO
 	_push_force_received = false
 	_apply_layer(target_layer)
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, global_transform)
+
+func reset_to_initial_position() -> void:
+	if is_instance_valid(placed_orb):
+		return
+	freeze = true
+	global_position = _initial_position
+	_layer_rest_y = _initial_position.y
+	linear_velocity = Vector2.ZERO
+	angular_velocity = 0.0
+	_push_force_received = false
+	_smooth_push_direction = 0.0
+	_smooth_push_remaining = 0.0
+	_apply_layer(_initial_layer)
 	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, global_transform)
 
 func _apply_layer(layer_number: int) -> void:
