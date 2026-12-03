@@ -173,6 +173,21 @@ func _clear_orb_placement() -> void:
 	_push_force_received = false
 	_smooth_push_direction = 0.0
 	_smooth_push_remaining = 0.0
+
+func restore_after_fall(start_position: Vector2, start_layer: int) -> void:
+	if is_instance_valid(placed_orb):
+		release_orb(placed_orb)
+	global_position = start_position
+	_layer_rest_y = start_position.y
+	freeze = true
+	linear_velocity = Vector2.ZERO
+	angular_velocity = 0.0
+	_push_force_received = false
+	_smooth_push_direction = 0.0
+	_smooth_push_remaining = 0.0
+	_apply_layer(clampi(start_layer, 1, 3))
+	PhysicsServer2D.body_set_state(get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, global_transform)
+
 func can_shift_with_player(target_layer: int, vertical_offset: float) -> bool:
 	if placed_orb == null or target_layer < 1 or target_layer > 3:
 		return false

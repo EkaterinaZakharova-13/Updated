@@ -87,10 +87,7 @@ extends Node
 ## Platforms that stay hidden until the orb has been put into something once:
 ## name of one of the platform's original bodies -> path to the box or holder.
 ## After that they rise out of the water and stay, even when you take the orb back.
-##  - the first water stone appears after you put your orb into the first box.
-@export var appear_after_orb := {
-	"SupportPlatform1240": NodePath("../Main/OrbCrate"),
-}
+@export var appear_after_orb: Dictionary = {}
 ## How long a platform takes to rise up when it appears (seconds).
 @export var appear_time := 0.9
 ## Sound when a platform appears (orb, pressure plate, first stone). Empty = no sound.
@@ -123,8 +120,8 @@ var _water_area := Rect2()
 var _groups: Array[Dictionary] = []
 ## True once the level has loaded.
 var _loaded := false
-## Start position of each box / holder in appear_after_orb.
-var _receiver_starts := {}
+## Crates whose placement is restored after the player falls.
+var _fall_reset_receivers: Array[Node2D] = []
 
 
 func _ready() -> void:
@@ -148,11 +145,11 @@ func _ready() -> void:
 		_move_props(level, layer_manager)
 	# Falling in the water sends you back to the start: platforms that waited for the orb
 	# hide again, so you have to put the orb in again.
-	# Remember where the boxes start, so a respawn can put them back.
-	for path in appear_after_orb.values():
-		var receiver := get_node_or_null(path) as Node2D
-		if receiver:
-			_receiver_starts[receiver] = receiver.global_position
+	# Track the first crate separately from appear_after_orb: the pressure plate controls
+	# its platform directly and no longer requires an orb to be stored in this crate.
+	var first_crate := level.get_node_or_null("OrbCrate") as Node2D
+	if first_crate != null:
+		_fall_reset_receivers.append(first_crate)
 	for node in level.find_children("*", "Area2D", true, false):
 		var script: Script = node.get_script()
 		if script and script.resource_path.ends_with("area_2d.gd"):
@@ -503,19 +500,32 @@ func _play_appear_sound(group: Dictionary) -> void:
 func _on_fall_reset(body: Node) -> void:
 	if not body.is_in_group("Player"):
 		return
+	# Preserve each box's current placement before the player respawns and recalls the orb.
+	var fall_snapshots: Dictionary = {}
+	for receiver in _fall_reset_receivers:
+		if is_instance_valid(receiver):
+			fall_snapshots[receiver] = {
+				"position": receiver.global_position,
+				"layer": int(receiver.get("current_layer")) if "current_layer" in receiver else 0,
+			}
 	# The respawn happens a frame later and takes the orb back out of the box: wait for it.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	# Boxes go back to where they started (one pushed over the water would block you forever).
-	for receiver in _receiver_starts:
+	# Restore the captured placement and physics state after the orb has been recalled.
+	for receiver in fall_snapshots:
 		if is_instance_valid(receiver):
-			var start: Vector2 = _receiver_starts[receiver]
-			receiver.global_position = start
-			if receiver is RigidBody2D:
-				receiver.linear_velocity = Vector2.ZERO
-				PhysicsServer2D.body_set_state(receiver.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, receiver.global_transform)
-			if "_layer_rest_y" in receiver:
-				receiver.set("_layer_rest_y", start.y)
+			var fall_state: Dictionary = fall_snapshots[receiver]
+			var position: Vector2 = fall_state.position
+			var layer: int = int(fall_state.layer)
+			if receiver.has_method("restore_after_fall"):
+				receiver.call("restore_after_fall", position, layer)
+			else:
+				receiver.global_position = position
+				if receiver is RigidBody2D:
+					receiver.linear_velocity = Vector2.ZERO
+					PhysicsServer2D.body_set_state(receiver.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, receiver.global_transform)
+				if "_layer_rest_y" in receiver:
+					receiver.set("_layer_rest_y", position.y)
 	for group in _groups:
 		for copy in group.copies:
 			if is_instance_valid(copy.body) and appear_after_orb.has(String(copy.body.name)):

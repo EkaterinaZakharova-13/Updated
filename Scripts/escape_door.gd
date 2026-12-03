@@ -2,6 +2,7 @@ extends Node2D
 
 @export var platform_path: NodePath
 @export_range(0.2, 6.0, 0.1) var open_duration := 5.0
+@export_range(0.5, 15.0, 0.1) var close_duration := 8.0
 
 var gate_tween: Tween
 var is_open := false
@@ -38,7 +39,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if close_pending and not _player_is_in_gate_clearance():
-		_close_gate_now()
+		_animate_gate_closed()
 
 func open_gate() -> void:
 	close_pending = false
@@ -61,21 +62,29 @@ func open_gate() -> void:
 	gate_tween.tween_callback(Callable(self, "_finish_open"))
 
 func close_gate() -> void:
+	if not is_open:
+		return
 	if _player_is_in_gate_clearance():
 		close_pending = true
 		return
-	_close_gate_now()
+	_animate_gate_closed()
 
-func _close_gate_now() -> void:
+func _animate_gate_closed() -> void:
 	close_pending = false
 	is_open = false
 	if gate_tween and gate_tween.is_running():
 		gate_tween.kill()
+	for shape in blocker_collisions:
+		shape.set_deferred("disabled", false)
+	gate_tween = create_tween()
+	gate_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	gate_tween.set_parallel(true)
 	for visual in gate_visuals:
-		visual.scale = Vector2.ONE
+		gate_tween.tween_property(visual, "scale", Vector2.ONE, close_duration)
 	for index in range(gate_blockers.size()):
-		gate_blockers[index].scale = blocker_closed_scales[index]
-		blocker_collisions[index].set_deferred("disabled", false)
+		gate_tween.tween_property(gate_blockers[index], "scale", blocker_closed_scales[index], close_duration)
+	gate_tween.set_parallel(false)
+	gate_tween.tween_callback(Callable(self, "_finish_closed"))
 
 func _player_is_in_gate_clearance() -> bool:
 	var player := get_tree().get_first_node_in_group("Player") as Node2D
@@ -91,3 +100,11 @@ func _finish_open() -> void:
 		visual.scale = Vector2(1, 0)
 	for shape in blocker_collisions:
 		shape.set_deferred("disabled", true)
+
+func _finish_closed() -> void:
+	if is_open:
+		return
+	for visual in gate_visuals:
+		visual.scale = Vector2.ONE
+	for index in range(gate_blockers.size()):
+		gate_blockers[index].scale = blocker_closed_scales[index]

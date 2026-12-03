@@ -1,0 +1,64 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/orb_door.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="DoorLeafCollision"]
+size = Vector2(88, 248)
+
+[node name="OrbDoor" type="Node2D"]
+script = ExtResource("1_script")
+door_height = 248.0
+
+[node name="DoorFrame" type="Node2D" parent="."]
+
+[node name="LeftFrame" type="Polygon2D" parent="DoorFrame"]
+polygon = PackedVector2Array(-56, -256, -42, -256, -42, 0, -56, 0)
+color = Color(0.13, 0.075, 0.065, 1)
+
+[node name="RightFrame" type="Polygon2D" parent="DoorFrame"]
+polygon = PackedVector2Array(42, -256, 56, -256, 56, 0, 42, 0)
+color = Color(0.13, 0.075, 0.065, 1)
+
+[node name="TopFrame" type="Polygon2D" parent="DoorFrame"]
+polygon = PackedVector2Array(-56, -256, 56, -256, 56, -242, -56, -242)
+color = Color(0.2, 0.12, 0.085, 1)
+
+[node name="FrameHighlight" type="Line2D" parent="DoorFrame"]
+points = PackedVector2Array(-48, -246, -48, -6, 48, -6, 48, -246)
+width = 2.0
+default_color = Color(0.43, 0.29, 0.16, 1)
+
+[node name="DoorLeaf" type="AnimatableBody2D" parent="."]
+collision_layer = 7
+collision_mask = 0
+sync_to_physics = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DoorLeaf"]
+position = Vector2(0, -124)
+shape = SubResource("DoorLeafCollision")
+
+[node name="DoorPanel" type="Polygon2D" parent="DoorLeaf"]
+polygon = PackedVector2Array(-42, -248, 42, -248, 42, 0, -42, 0)
+color = Color(0.035, 0.025, 0.03, 1)
+
+[node name="Inset" type="Polygon2D" parent="DoorLeaf"]
+polygon = PackedVector2Array(-31, -232, 31, -232, 31, -16, -31, -16)
+color = Color(0.12, 0.065, 0.06, 1)
+
+[node name="InsetBorder" type="Line2D" parent="DoorLeaf"]
+points = PackedVector2Array(-31, -232, 31, -232, 31, -16, -31, -16, -31, -232)
+width = 3.0
+default_color = Color(0.35, 0.21, 0.13, 1)
+
+[node name="CrossbarTop" type="Polygon2D" parent="DoorLeaf"]
+polygon = PackedVector2Array(-31, -174, 31, -174, 31, -168, -31, -168)
+color = Color(0.24, 0.13, 0.105, 1)
+
+[node name="CrossbarBottom" type="Polygon2D" parent="DoorLeaf"]
+polygon = PackedVector2Array(-31, -80, 31, -80, 31, -74, -31, -74)
+color = Color(0.24, 0.13, 0.105, 1)
+
+[node name="Knob" type="Polygon2D" parent="DoorLeaf"]
+position = Vector2(25, -124)
+polygon = PackedVector2Array(-4, -4, 4, -4, 4, 4, -4, 4)
+color = Color(0.72, 0.53, 0.25, 1)
