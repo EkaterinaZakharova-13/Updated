@@ -2,6 +2,7 @@ extends Node2D
 
 @export var platform_path: NodePath
 @export_range(0.2, 6.0, 0.1) var open_duration := 5.0
+@export_range(0.5, 15.0, 0.1) var close_duration := 8.0
 
 const EXIT_CLEARANCE_X := 68.0
 
@@ -44,6 +45,11 @@ func _process(_delta: float) -> void:
 		var player := get_tree().get_first_node_in_group("Player") as Node2D
 		if player != null and player.global_position.x >= global_position.x + EXIT_CLEARANCE_X:
 			player_has_escaped = true
+	if close_pending:
+		if player_has_escaped:
+			close_pending = false
+		elif not _player_is_in_gate_clearance():
+			_animate_gate_closed()
 
 func open_gate() -> void:
 	if is_open and is_fully_open:
@@ -72,19 +78,29 @@ func open_gate() -> void:
 func close_gate() -> void:
 	if player_has_escaped:
 		return
-	_close_gate_now()
+	if not is_open:
+		return
+	if _player_is_in_gate_clearance():
+		close_pending = true
+		return
+	_animate_gate_closed()
 
-func _close_gate_now() -> void:
+func _animate_gate_closed() -> void:
+	close_pending = false
+	is_open = false
 	if gate_tween and gate_tween.is_running():
 		gate_tween.kill()
-	is_open = false
-	is_fully_open = false
-	player_has_escaped = false
+	for shape in blocker_collisions:
+		shape.set_deferred("disabled", false)
+	gate_tween = create_tween()
+	gate_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	gate_tween.set_parallel(true)
 	for visual in gate_visuals:
-		visual.scale = Vector2.ONE
+		gate_tween.tween_property(visual, "scale", Vector2.ONE, close_duration)
 	for index in range(gate_blockers.size()):
-		gate_blockers[index].scale = blocker_closed_scales[index]
-		blocker_collisions[index].set_deferred("disabled", false)
+		gate_tween.tween_property(gate_blockers[index], "scale", blocker_closed_scales[index], close_duration)
+	gate_tween.set_parallel(false)
+	gate_tween.tween_callback(Callable(self, "_finish_closed"))
 
 func _finish_open() -> void:
 	if not is_open:
@@ -94,3 +110,11 @@ func _finish_open() -> void:
 	for shape in blocker_collisions:
 		shape.set_deferred("disabled", true)
 	is_fully_open = true
+
+func _finish_closed() -> void:
+	if is_open:
+		return
+	for visual in gate_visuals:
+		visual.scale = Vector2.ONE
+	for index in range(gate_blockers.size()):
+		gate_blockers[index].scale = blocker_closed_scales[index]
