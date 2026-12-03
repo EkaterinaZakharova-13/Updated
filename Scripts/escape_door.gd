@@ -38,18 +38,13 @@ func _ready() -> void:
 			platform.connect("orb_placed", Callable(self, "open_gate"))
 		if platform.has_signal("orb_recalled"):
 			platform.connect("orb_recalled", Callable(self, "close_gate"))
-	close_gate()
+	_close_gate_now()
 
 func _process(_delta: float) -> void:
 	if is_open and is_fully_open and not player_has_escaped:
 		var player := get_tree().get_first_node_in_group("Player") as Node2D
 		if player != null and player.global_position.x >= global_position.x + EXIT_CLEARANCE_X:
 			player_has_escaped = true
-	if close_pending:
-		if player_has_escaped:
-			close_pending = false
-		elif not _player_is_in_gate_clearance():
-			_animate_gate_closed()
 
 func open_gate() -> void:
 	if is_open and is_fully_open:
@@ -58,7 +53,7 @@ func open_gate() -> void:
 		player_has_escaped = false
 	is_open = true
 	is_fully_open = false
-	if gate_tween and gate_tween.is_running():
+	if gate_tween != null and gate_tween.is_running():
 		gate_tween.kill()
 	for shape in blocker_collisions:
 		shape.set_deferred("disabled", false)
@@ -76,22 +71,18 @@ func open_gate() -> void:
 	gate_tween.tween_callback(Callable(self, "_finish_open"))
 
 func close_gate() -> void:
-	if player_has_escaped:
-		return
-	if not is_open:
-		return
-	if _player_is_in_gate_clearance():
-		close_pending = true
+	if player_has_escaped or not is_open:
 		return
 	_animate_gate_closed()
 
 func _animate_gate_closed() -> void:
-	close_pending = false
 	is_open = false
-	if gate_tween and gate_tween.is_running():
+	is_fully_open = false
+	if gate_tween != null and gate_tween.is_running():
 		gate_tween.kill()
 	for shape in blocker_collisions:
 		shape.set_deferred("disabled", false)
+
 	gate_tween = create_tween()
 	gate_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	gate_tween.set_parallel(true)
@@ -118,3 +109,14 @@ func _finish_closed() -> void:
 		visual.scale = Vector2.ONE
 	for index in range(gate_blockers.size()):
 		gate_blockers[index].scale = blocker_closed_scales[index]
+
+func _close_gate_now() -> void:
+	is_open = false
+	is_fully_open = false
+	player_has_escaped = false
+	for visual in gate_visuals:
+		visual.scale = Vector2.ONE
+	for index in range(gate_blockers.size()):
+		gate_blockers[index].scale = blocker_closed_scales[index]
+	for shape in blocker_collisions:
+		shape.set_deferred("disabled", false)
