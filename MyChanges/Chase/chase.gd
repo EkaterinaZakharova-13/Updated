@@ -4,8 +4,9 @@ extends Node2D
 ## Through the Hollow's last door the path goes on. Seven very tall men stand along it, facing
 ## you, and only watch. Past them lies the last key. Take it and all seven turn and run after
 ## you. Get to the last door before one of them catches you: jump the thorn hedges, dodge the
-## slammers. Caught = GAME OVER; you start again just after the Hollow's door (checkpoint in
-## MyChanges/Respawn), with the men standing and the key back in its place.
+## slammers, and climb the floating islands over the dead ends (thorn walls too tall to jump);
+## the men run straight through those walls, so every climb costs you your lead.
+## Caught = GAME OVER; you start again just after the Hollow's door (checkpoint in MyChanges/Respawn), with the men standing and the key back in its place.
 ## The Hollow's door (SlothFinalDoor) no longer ends the game; the new door does.
 ## Everything is built when the level loads.
 
@@ -16,6 +17,12 @@ const HINT := preload("res://Scenes/UI/movement_hint.tscn")
 const BRAMBLE := preload("res://Assets/Block_tree.png")
 const ROAR := preload("res://MyChanges/Sound/creepy_groan_2.wav")
 const WHISPER := preload("res://MyChanges/Sound/creepy_whisper_2.wav")
+const GATE := preload("res://MyChanges/Sloth/sloth_gate.gd")
+const ISLAND := preload("res://MyChanges/Platforms/floating_island.png")
+const ISLAND_SHADER := preload("res://MyChanges/Platforms/platform.gdshader")
+## In floating_island.png: middle of the body and the walkable top, and the body's width.
+const ISLAND_SURFACE := Vector2(248, 86)
+const ISLAND_BODY_WIDTH := 197.0
 
 ## Floor tops of the lanes (back, middle, front).
 @export var floor_back := 488.0
@@ -25,14 +32,24 @@ const WHISPER := preload("res://MyChanges/Sound/creepy_whisper_2.wav")
 @export var men_x: PackedFloat32Array = [9300, 9520, 9740, 9960, 10180, 10400, 10620]
 ## Very tall (px). She is 56 tall.
 @export var man_height := 380.0
-@export var man_speed := 215.0
+## She runs 220. The dead ends cost her the lead she builds up on the flat.
+@export var man_speed := 175.0
+## Further behind her than this, they run faster to keep up (MyChanges/Chase/tall_man.gd).
+@export var catch_up_after := 1000.0
 ## After the key is taken they start one after the other, this much apart (s).
 @export var start_stagger := 0.12
 @export var key_x := 10900.0
 ## Thorn hedges to jump over, and slammers to dodge, on the way to the door.
-@export var hedges_x: PackedFloat32Array = [11220, 11660, 12100, 12540]
-@export var slammers_x: PackedFloat32Array = [11440, 11880, 12320]
-@export var door_x := 12900.0
+@export var hedges_x: PackedFloat32Array = [11250, 12600, 13050, 14300, 14750, 16000, 16450, 17700]
+@export var slammers_x: PackedFloat32Array = [11550, 12850, 14520, 16220, 17950]
+## Dead ends: a wall of thorn trees much too tall to jump. The only way on is up the
+## floating islands in front of it and over the top. They run straight through it.
+@export var dead_ends_x: PackedFloat32Array = [12200, 13900, 15600, 17300]
+@export var dead_end_heights: PackedFloat32Array = [270, 300, 330, 360]
+## How the islands go up to each wall: "stairs" (one after the other to the right),
+## "leaps" (lower steps, wider gaps), "tower" (up in a zigzag, left and right).
+@export var dead_end_styles: PackedStringArray = ["stairs", "leaps", "tower", "stairs"]
+@export var door_x := 18300.0
 
 ## Sent when the key is taken (the door listens to it).
 signal key_collected
@@ -52,6 +69,7 @@ func _ready() -> void:
 		man.set("height", man_height * (0.96 + 0.04 * float(i % 3)))
 		man.set("speed", man_speed + float(i % 3) * 8.0)
 		man.set("shade", 0.78 + 0.07 * float(i % 3))
+		man.set("far", catch_up_after)
 		man.position = Vector2(men_x[i], floor_back)
 		man.caught.connect(_on_caught)
 		add_child(man)
@@ -62,6 +80,9 @@ func _ready() -> void:
 		_hedge(x)
 	for x in slammers_x:
 		_slammer(x)
+	for i in dead_ends_x.size():
+		_dead_end(dead_ends_x[i], dead_end_heights[i], dead_end_styles[i])
+	_hint(Vector2(dead_ends_x[0] - 520.0, 380), "A dead end. Climb!")
 	_build_door()
 	_voice = AudioStreamPlayer2D.new()
 	_voice.max_distance = 3000.0
@@ -185,6 +206,100 @@ func _hedge(x: float) -> void:
 		bush.z_as_relative = false
 		bush.z_index = (i + 1) * 1024 + int(lanes[i][0]) - 2
 		hedge.add_child(bush)
+
+
+## A thorn wall across every lane at x, `height` tall (a jump is only ~100 px), and the
+## islands that lead up and over it. The islands are solid only from above, so you jump up
+## through them from any lane. Their tops: the first is 82 px above the front lane floor.
+func _dead_end(x: float, height: float, style: String) -> void:
+	var wall := GATE.new()
+	wall.name = "DeadEnd%d" % int(x)
+	wall.position = Vector2(x, floor_front + 4.0)
+	wall.set("height", height)
+	add_child(wall)
+	# Thicker than the Hollow's gates: a whole thicket, so it reads as a dead end.
+	var wall_shape := wall.get("_shape") as CollisionShape2D
+	(wall_shape.shape as RectangleShape2D).size.x = 64.0
+	var thicket := [[-30.0, 0.92, -1.0, 0.5], [30.0, 0.85, 1.0, 0.44], [10.0, 1.08, -1.0, 0.36], [-12.0, 0.75, 1.0, 0.56]]
+	for t in thicket:
+		var tree := Sprite2D.new()
+		tree.texture = BRAMBLE
+		var s := (height + 30.0) * float(t[1]) / BRAMBLE.get_height()
+		tree.scale = Vector2(s * float(t[2]), s)
+		tree.offset = Vector2(0.0, -BRAMBLE.get_height() * 0.5)
+		tree.position = Vector2(float(t[0]), 4.0)
+		tree.modulate = Color(float(t[3]) * 1.2, float(t[3]) * 1.28, float(t[3]) * 1.5)
+		tree.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tree.show_behind_parent = float(t[3]) < 0.45
+		wall.add_child(tree)
+	var wall_top := floor_front + 4.0 - height
+	var first := floor_front - 82.0
+	steps_for(x, wall_top, style, first).map(func(r: Rect2) -> void: _island(r))
+
+
+## The islands of one dead end, in the order you climb them (also used by the tests).
+static func steps_for(x: float, wall_top: float, style: String, first: float) -> Array:
+	var rise := 50.0 if style == "leaps" else 62.0
+	var stride := 170.0 if style == "leaps" else 150.0
+	var width := 100.0 if style == "leaps" else 120.0
+	# Enough steps that the last one is at most 60 px below the top of the wall.
+	var count := 1
+	while first - rise * (count - 1) > wall_top + 60.0:
+		count += 1
+	if style == "tower":
+		count = maxi(count, 3)
+	var steps: Array = []
+	for i in count:
+		var top := first - rise * i
+		var right := x - 40.0
+		if style == "tower":
+			# Zigzag: right next to the wall, then further left, then next to the wall ...
+			# The last one is always next to the wall, to jump over it from.
+			if (count - 1 - i) % 2 == 1:
+				right = x - 210.0
+		else:
+			right = x - 40.0 - stride * (count - 1 - i)
+		steps.append(Rect2(right - width, top, width, 24.0))
+	return steps
+
+
+func _island(rect: Rect2) -> void:
+	var body := StaticBody2D.new()
+	body.name = "ChaseIsland"
+	body.collision_layer = 7
+	body.collision_mask = 0
+	# Standing on it you can't step to the front lane (like the other platforms).
+	body.add_to_group("LayerDownLocked")
+	body.position = rect.get_center()
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = rect.size
+	shape.shape = box
+	shape.one_way_collision = true
+	body.add_child(shape)
+	add_child(body)
+	# Painted like the level's other floating islands (MyChanges/Platforms).
+	var settings := get_node_or_null("../Platforms")
+	var sprite := Sprite2D.new()
+	sprite.texture = ISLAND
+	sprite.centered = false
+	sprite.offset = -ISLAND_SURFACE
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.z_as_relative = false
+	sprite.z_index = int(settings.get("art_z_index")) if settings else 1000
+	var width_scale := rect.size.x / ISLAND_BODY_WIDTH
+	var height_scale := sqrt(width_scale * 80.0 / ISLAND_BODY_WIDTH)
+	sprite.scale = Vector2(width_scale, height_scale)
+	sprite.position = Vector2(0.0, -rect.size.y * 0.5 + 2.0)
+	if settings:
+		var material := ShaderMaterial.new()
+		material.shader = ISLAND_SHADER
+		for p in ["tint", "fog", "fog_color", "water_color", "underwater_visibility", "highlight"]:
+			material.set_shader_parameter(p, settings.get(p))
+		material.set_shader_parameter("surface_y", rect.position.y)
+		material.set_shader_parameter("in_water", false)
+		sprite.material = material
+	body.add_child(sprite)
 
 
 func _slammer(x: float) -> void:
