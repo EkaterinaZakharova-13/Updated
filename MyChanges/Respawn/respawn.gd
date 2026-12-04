@@ -16,10 +16,10 @@ extends Node
 @export var fall_limit_y := 1100.0
 ## Checkpoints: walk past one of these x positions and you respawn there from then on.
 ##  1000: before the first water (the tutorial's checkpoint)
-##  2800: past the escape gate, before the box slammers
+##  2880: past the escape gate (and its island), before the box slammers
 ##  4250: before the orb pedestals and the bridge
 ##  5750, 6650, 7750: the three rooms of the Hollow of Sloth (MyChanges/Sloth)
-@export var checkpoints_x: PackedFloat32Array = [1000.0, 2800.0, 4250.0, 5750.0, 6650.0, 7750.0]
+@export var checkpoints_x: PackedFloat32Array = [1000.0, 2880.0, 4250.0, 5750.0, 6650.0, 7750.0]
 
 ## Kept across the reload (static variables live in the script, not in the level).
 static var _reload_pending := false

@@ -77,9 +77,19 @@ extends Node
 	# the plates and holders on them stay where they are).
 	"Ground10Left": Rect2(1409, 334, 121, 32),
 	"Ground17SupportPlatform": Rect2(4735, 65, 200, 32),
-	# The last stone before the land becomes the little island your door stands on (84 px
-	# wider, 55 px further left): ~46 px jump onto it, ~50 px jump from it onto the land.
-	"SupportPlatform2494": Rect2(2440, 521.5, 158, 31),
+}
+## New platforms: top-left corner of the walkable top and width/height. They go into the
+## middle lane and are merged/painted like every other platform.
+##  - the little island your door (MyChanges/OrbDoor) stands on, where the land used to
+##    begin: ~46 px jump onto it from the last stone, ~50 px jump from it onto the land.
+@export var added_platforms: Array[Rect2] = [Rect2(2615, 520, 170, 31)]
+## Floors that start later (path from LayerManager -> new left edge; the right end stays).
+##  - the land after the door: it began at 2648, under the door; now it begins after the
+##    door's island, so the main path starts later.
+@export var floor_starts := {
+	"Layer3/Ground2": 2835.0,
+	"Layer2/Ground4": 2835.0,
+	"Layer1/Ground2": 2835.0,
 }
 ## Platforms taken out (name of one of its original bodies).
 ##  - Ground5Support: the second stone, now part of the 1576 stone.
@@ -141,6 +151,8 @@ func _ready() -> void:
 	var layer_manager := level.get_node_or_null("LayerManager")
 	if layer_manager == null:
 		return
+	_start_floors_later(layer_manager)
+	_add_new_platforms(layer_manager)
 	for lane in layer_manager.get_children():
 		var lane_number := _lane_number(String(lane.name))
 		if lane_number == 0:
@@ -539,3 +551,43 @@ func _on_fall_reset(body: Node) -> void:
 				group["unlocked"] = false
 				_update(group, true)
 				break
+
+
+## See floor_starts: the floor gets narrower from the left, its right end stays put.
+func _start_floors_later(layer_manager: Node) -> void:
+	for path in floor_starts:
+		var floor_body := layer_manager.get_node_or_null(NodePath(path)) as Node2D
+		var shape := floor_body.get_node_or_null("CollisionShape2D") as CollisionShape2D if floor_body else null
+		if shape == null or not (shape.shape is RectangleShape2D):
+			push_warning("platforms: no floor at %s" % path)
+			continue
+		var new_left := float(floor_starts[path])
+		var rect := _shape_rect(shape)
+		if new_left <= rect.position.x or new_left >= rect.end.x:
+			continue
+		floor_body.scale.x *= (rect.end.x - new_left) / rect.size.x
+		floor_body.global_position.x += new_left - _shape_rect(shape).position.x
+
+
+## See added_platforms.
+func _add_new_platforms(layer_manager: Node) -> void:
+	var lane := layer_manager.get_node_or_null("Layer2")
+	if lane == null:
+		return
+	for i in added_platforms.size():
+		var top: Rect2 = added_platforms[i]
+		var body := StaticBody2D.new()
+		body.name = "AddedPlatform%d" % (i + 1)
+		body.collision_layer = 2
+		var shape := CollisionShape2D.new()
+		var box := RectangleShape2D.new()
+		box.size = top.size
+		shape.shape = box
+		body.add_child(shape)
+		lane.add_child(body)
+		body.global_position = top.get_center()
+
+
+func _shape_rect(shape: CollisionShape2D) -> Rect2:
+	var size := (shape.shape as RectangleShape2D).size * shape.global_scale.abs()
+	return Rect2(shape.global_position - size * 0.5, size)

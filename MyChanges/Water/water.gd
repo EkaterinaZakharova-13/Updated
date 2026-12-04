@@ -19,6 +19,9 @@ extends Node2D
 @export_range(0.0, 1.0) var reflection_strength := 0.3
 ## How far down the reflection reaches before it fades out.
 @export var reflection_depth := 380.0
+## The water reaches at least this far right (world x): the land after the door starts later
+## now (MyChanges/Platforms floor_starts), so the water fills the gap up to it.
+@export var reach_right_to := 2835.0
 
 var _frames: Array[Texture2D] = []
 var _sprite: Sprite2D
@@ -47,6 +50,8 @@ func _ready() -> void:
 		old.visible = false
 	if not found:
 		return
+	if area.end.x < reach_right_to:
+		area.size.x = reach_right_to - area.position.x
 
 	var size := _frames[0].get_size() * picture_scale
 	_sprite = Sprite2D.new()

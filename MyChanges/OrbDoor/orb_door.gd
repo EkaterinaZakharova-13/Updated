@@ -22,10 +22,10 @@ const COUNT := 22
 const TREE_COUNT := 9
 
 @export var gate_path: NodePath = ^"../Main/LayerManager/Layer1/EscapeGate"
-## Where the door stands: on the little island before the land (MyChanges/Platforms makes
-## the stone SupportPlatform2494 into that island). x = middle of the door, y = island top.
+## Where the door stands: its old place, but on its own little island (added_platforms in
+## MyChanges/Platforms); the land starts after it. x = middle of the door, y = island top.
 ## The team's gate and its three invisible blockers are moved there with it.
-@export var door_position := Vector2(2534, 521.5)
+@export var door_position := Vector2(2697, 520)
 ## The post and the tree are drawn in front of you, so you walk through between them.
 @export var frame_in_front := true
 ## Tree pictures a second while the wind blows it.
