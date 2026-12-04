@@ -11,7 +11,7 @@ extends Node2D
 ## Everything is built when the level loads.
 
 const MAN := preload("res://MyChanges/Chase/tall_man.gd")
-const DOOR := preload("res://Scenes/Entities/key_door.tscn")
+const DOOR := preload("res://MyChanges/Chase/final_door.gd")
 const SLAMMER := preload("res://Scenes/Entities/box_slammer.tscn")
 const HINT := preload("res://Scenes/UI/movement_hint.tscn")
 const BRAMBLE := preload("res://Assets/Block_tree.png")
@@ -344,27 +344,21 @@ func _slammer(x: float) -> void:
 # --- The last door --------------------------------------------------------------------------
 
 func _build_door() -> void:
-	var door := DOOR.instantiate()
+	var door := DOOR.new()
 	door.name = "LastDoor"
 	door.position = Vector2(door_x, floor_back)
-	door.set("key_source_path", get_path())
-	# It opens as you come running, so you do not wait in front of it with them behind you.
-	door.set("trigger_radius", 240.0)
+	door.set("key_source", self)
+	door.set("floor_back", floor_back)
 	add_child(door)
-	door.collision_layer = 7
-	var door_shape := door.get_node("CollisionShape2D") as CollisionShape2D
-	var door_rect := (door_shape.shape as RectangleShape2D).duplicate() as RectangleShape2D
-	door_rect.size = Vector2(70.0, 204.0)
-	door_shape.shape = door_rect
-	door_shape.position = Vector2(0.0, -30.0)
-	door.door_crossed.connect(func() -> void:
+	door.entered.connect(func() -> void:
 		_over = true
 		_effects.call("stop")
 		for man in _men:
 			man.stop())
 
 
-## Only the new door ends the game.
+## No door shows the HUD's "THE END" wipe any more: the last door has its own ending (it
+## walks her into the dark and the screen goes black, see final_door.gd).
 func _rewire_end_doors() -> void:
 	await get_tree().process_frame
 	var hud: Node = null
@@ -373,18 +367,10 @@ func _rewire_end_doors() -> void:
 		if script and script.resource_path.ends_with("player_hud.gd"):
 			hud = node
 			break
-	# The Hollow takes every door that is not its own out of EndDoors: put ours back.
-	var last := get_node_or_null("LastDoor")
-	if last:
-		last.add_to_group("EndDoors")
 	for door in get_tree().get_nodes_in_group("EndDoors"):
-		if is_ancestor_of(door):
-			continue
 		door.remove_from_group("EndDoors")
 		if hud and door.is_connected("door_crossed", Callable(hud, "_show_ending_screen")):
 			door.disconnect("door_crossed", Callable(hud, "_show_ending_screen"))
-	if hud and hud.has_method("_connect_end_doors"):
-		hud.call("_connect_end_doors")
 
 
 func _hint(at: Vector2, text: String) -> void:
