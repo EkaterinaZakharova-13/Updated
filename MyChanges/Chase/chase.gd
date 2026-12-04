@@ -1,0 +1,268 @@
+extends Node2D
+## MyChanges/Chase: the end of the level, after the Hollow of Sloth.
+##
+## Through the Hollow's last door the path goes on. Seven very tall men stand along it, facing
+## you, and only watch. Past them lies the last key. Take it and all seven turn and run after
+## you. Get to the last door before one of them catches you: jump the thorn hedges, dodge the
+## slammers. Caught = GAME OVER; you start again just after the Hollow's door (checkpoint in
+## MyChanges/Respawn), with the men standing and the key back in its place.
+## The Hollow's door (SlothFinalDoor) no longer ends the game; the new door does.
+## Everything is built when the level loads.
+
+const MAN := preload("res://MyChanges/Chase/tall_man.gd")
+const DOOR := preload("res://Scenes/Entities/key_door.tscn")
+const SLAMMER := preload("res://Scenes/Entities/box_slammer.tscn")
+const HINT := preload("res://Scenes/UI/movement_hint.tscn")
+const BRAMBLE := preload("res://Assets/Block_tree.png")
+const ROAR := preload("res://MyChanges/Sound/creepy_groan_2.wav")
+const WHISPER := preload("res://MyChanges/Sound/creepy_whisper_2.wav")
+
+## Floor tops of the lanes (back, middle, front).
+@export var floor_back := 488.0
+@export var floor_middle := 520.0
+@export var floor_front := 552.0
+## Where the seven men stand (world x).
+@export var men_x: PackedFloat32Array = [9300, 9520, 9740, 9960, 10180, 10400, 10620]
+## Very tall (px). She is 56 tall.
+@export var man_height := 380.0
+@export var man_speed := 215.0
+## After the key is taken they start one after the other, this much apart (s).
+@export var start_stagger := 0.12
+@export var key_x := 10900.0
+## Thorn hedges to jump over, and slammers to dodge, on the way to the door.
+@export var hedges_x: PackedFloat32Array = [11220, 11660, 12100, 12540]
+@export var slammers_x: PackedFloat32Array = [11440, 11880, 12320]
+@export var door_x := 12900.0
+
+## Sent when the key is taken (the door listens to it).
+signal key_collected
+
+var _men: Array = []
+var _key: Node2D
+var _key_taken := false
+var _over := false
+var _voice: AudioStreamPlayer2D
+
+
+func _ready() -> void:
+	_hint(Vector2(9150, 380), "They only watch.")
+	for i in men_x.size():
+		var man := MAN.new()
+		man.name = "TallMan%d" % (i + 1)
+		man.set("height", man_height * (0.96 + 0.04 * float(i % 3)))
+		man.set("speed", man_speed + float(i % 3) * 8.0)
+		man.set("shade", 0.78 + 0.07 * float(i % 3))
+		man.position = Vector2(men_x[i], floor_back)
+		man.caught.connect(_on_caught)
+		add_child(man)
+		_men.append(man)
+	_build_key()
+	_hint(Vector2(key_x, 360), "Take the key. Then run.")
+	for x in hedges_x:
+		_hedge(x)
+	for x in slammers_x:
+		_slammer(x)
+	_build_door()
+	_voice = AudioStreamPlayer2D.new()
+	_voice.max_distance = 3000.0
+	add_child(_voice)
+	# After the Hollow has wired its doors (it does that deferred too).
+	_rewire_end_doors.call_deferred()
+
+
+# --- The key ------------------------------------------------------------------------------
+
+func _build_key() -> void:
+	_key = Node2D.new()
+	_key.name = "LastKey"
+	_key.position = Vector2(key_x, floor_back)
+	# In front of the ground and the grass, like the other things you can pick up.
+	_key.z_as_relative = false
+	_key.z_index = 2500
+	add_child(_key)
+	var stone := Polygon2D.new()
+	stone.polygon = PackedVector2Array([Vector2(-16, 0), Vector2(16, 0), Vector2(12, -30), Vector2(-12, -30)])
+	stone.color = Color(0.22, 0.24, 0.3)
+	_key.add_child(stone)
+	var glow := Sprite2D.new()
+	glow.name = "Glow"
+	glow.texture = _soft_circle(Color(1.0, 0.85, 0.5, 0.55))
+	glow.scale = Vector2.ONE * 0.9
+	glow.position = Vector2(0, -52)
+	_key.add_child(glow)
+	var gem := Polygon2D.new()
+	gem.name = "Gem"
+	gem.polygon = PackedVector2Array([Vector2(0, -12), Vector2(8, -2), Vector2(5, 10), Vector2(0, 13), Vector2(-5, 10), Vector2(-8, -2)])
+	gem.color = Color(0.94, 0.77, 0.37)
+	gem.position = Vector2(0, -52)
+	_key.add_child(gem)
+	var facet := Polygon2D.new()
+	facet.polygon = PackedVector2Array([Vector2(0, -12), Vector2(0, 13), Vector2(-5, 10), Vector2(-8, -2)])
+	facet.color = Color(1, 0.94, 0.69, 0.9)
+	gem.add_child(facet)
+	# Picked up from any lane: tall enough for the back, middle and front lane.
+	var area := Area2D.new()
+	area.collision_layer = 0
+	area.collision_mask = 7
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(40, 150)
+	shape.shape = rect
+	shape.position = Vector2(0, -20)
+	area.add_child(shape)
+	_key.add_child(area)
+	area.body_entered.connect(_on_key_touched)
+
+
+func _on_key_touched(body: Node2D) -> void:
+	if _key_taken or not body.is_in_group("Player"):
+		return
+	_key_taken = true
+	_key.get_node("Gem").visible = false
+	var glow := _key.get_node("Glow") as Sprite2D
+	create_tween().tween_property(glow, "modulate:a", 0.0, 0.4)
+	key_collected.emit()
+	# They all turn at once, the nearest ones first.
+	_voice.global_position = Vector2(key_x - 300.0, floor_back - 200.0)
+	_voice.stream = ROAR
+	_voice.pitch_scale = 0.55
+	_voice.play()
+	var order := _men.duplicate()
+	order.sort_custom(func(a, b): return a.global_position.x > b.global_position.x)
+	for i in order.size():
+		order[i].start_chase(0.35 + start_stagger * float(i))
+
+
+func _on_caught() -> void:
+	if _over:
+		return
+	_over = true
+	for man in _men:
+		man.stop()
+	var restarter := get_tree().get_first_node_in_group("LevelRestarter")
+	if restarter and restarter.has_method("_die"):
+		restarter.call("_die")
+
+
+func _process(_delta: float) -> void:
+	if _key and not _key_taken:
+		var gem := _key.get_node("Gem") as Node2D
+		gem.position.y = -52.0 + sin(Time.get_ticks_msec() / 400.0) * 3.0
+
+
+# --- Obstacles ------------------------------------------------------------------------------
+
+## A low hedge of thorns across every lane: jump over it. One solid piece per lane, each 40 px
+## above that lane's floor, so the jump is the same in every lane.
+func _hedge(x: float) -> void:
+	var hedge := Node2D.new()
+	hedge.name = "ThornHedge%d" % int(x)
+	hedge.position = Vector2(x, 0)
+	add_child(hedge)
+	var lanes := [[floor_back, 1], [floor_middle, 2], [floor_front, 4]]
+	for i in lanes.size():
+		var body := StaticBody2D.new()
+		body.collision_layer = lanes[i][1]
+		body.collision_mask = 0
+		body.position = Vector2(0, lanes[i][0])
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(30, 40)
+		shape.shape = rect
+		shape.position = Vector2(0, -20)
+		body.add_child(shape)
+		hedge.add_child(body)
+		# Thorny bramble: a small twisted tree lying low, one in each lane.
+		var bush := Sprite2D.new()
+		bush.texture = BRAMBLE
+		var s := 58.0 / BRAMBLE.get_height()
+		bush.scale = Vector2(s * (1.0 if i != 1 else -1.0) * 1.5, s)
+		bush.offset = Vector2(0, -BRAMBLE.get_height() * 0.5)
+		bush.position = Vector2(-4.0 + 4.0 * i, float(lanes[i][0]) + 6.0)
+		var tint := 0.5 - 0.08 * i
+		bush.modulate = Color(tint, tint * 1.08, tint * 1.3)
+		bush.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		bush.z_as_relative = false
+		bush.z_index = (i + 1) * 1024 + int(lanes[i][0]) - 2
+		hedge.add_child(bush)
+
+
+func _slammer(x: float) -> void:
+	var slammer := SLAMMER.instantiate()
+	slammer.position = Vector2(x, 330)
+	slammer.set("layer_number", 2)
+	slammer.set("visual_layer_number", 3)
+	slammer.set("slam_distance", 300.0)
+	slammer.set("slam_speed", 1500.0)
+	slammer.set("rise_speed", 260.0)
+	slammer.set("cooldown_seconds", 0.35)
+	slammer.set("airborne_pause_seconds", 0.35)
+	slammer.set("damage_percent", 15.0)
+	add_child(slammer)
+
+
+# --- The last door --------------------------------------------------------------------------
+
+func _build_door() -> void:
+	var door := DOOR.instantiate()
+	door.name = "LastDoor"
+	door.position = Vector2(door_x, floor_back)
+	door.set("key_source_path", get_path())
+	# It opens as you come running, so you do not wait in front of it with them behind you.
+	door.set("trigger_radius", 240.0)
+	add_child(door)
+	door.collision_layer = 7
+	var door_shape := door.get_node("CollisionShape2D") as CollisionShape2D
+	var door_rect := (door_shape.shape as RectangleShape2D).duplicate() as RectangleShape2D
+	door_rect.size = Vector2(70.0, 204.0)
+	door_shape.shape = door_rect
+	door_shape.position = Vector2(0.0, -30.0)
+	door.door_crossed.connect(func() -> void:
+		_over = true
+		for man in _men:
+			man.stop())
+
+
+## Only the new door ends the game; the Hollow's door now leads here.
+func _rewire_end_doors() -> void:
+	await get_tree().process_frame
+	var hud: Node = null
+	for node in get_tree().root.find_children("*", "", true, false):
+		var script: Script = node.get_script()
+		if script and script.resource_path.ends_with("player_hud.gd"):
+			hud = node
+			break
+	# The Hollow takes every door that is not its own out of EndDoors: put ours back.
+	var last := get_node_or_null("LastDoor")
+	if last:
+		last.add_to_group("EndDoors")
+	for door in get_tree().get_nodes_in_group("EndDoors"):
+		if is_ancestor_of(door):
+			continue
+		door.remove_from_group("EndDoors")
+		if hud and door.is_connected("door_crossed", Callable(hud, "_show_ending_screen")):
+			door.disconnect("door_crossed", Callable(hud, "_show_ending_screen"))
+	if hud and hud.has_method("_connect_end_doors"):
+		hud.call("_connect_end_doors")
+
+
+func _hint(at: Vector2, text: String) -> void:
+	var hint := HINT.instantiate()
+	hint.set("hint_text", text)
+	hint.position = at
+	hint.set("invisible_distance", 360.0)
+	add_child(hint)
+
+
+func _soft_circle(color: Color) -> GradientTexture2D:
+	var texture := GradientTexture2D.new()
+	texture.width = 128
+	texture.height = 128
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(0.5, 0.0)
+	var gradient := Gradient.new()
+	gradient.set_color(0, color)
+	gradient.set_color(1, Color(color.r, color.g, color.b, 0.0))
+	texture.gradient = gradient
+	return texture
