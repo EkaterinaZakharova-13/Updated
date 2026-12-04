@@ -17,7 +17,7 @@ extends Node
 ## Falling into the water: as soon as you are this far down (your feet, world y) you are in
 ## the water. Everything freezes right there, with the camera on you, and the GAME OVER
 ## screen follows. The lowest floor is at 552, so this is only reached in the water.
-@export var water_death_y := 585.0
+@export var water_death_y := 650.0
 ## Checkpoints: walk past one of these x positions and you respawn there from then on.
 ##  1000: before the first water (the tutorial's checkpoint)
 ##  2880: past the escape gate (and its island), before the box slammers
