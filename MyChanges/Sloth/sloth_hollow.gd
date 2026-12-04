@@ -11,8 +11,8 @@ extends Node2D
 ##
 ## Room 1, The Vigil: ride the moss lift (stand still while the Shade comes closer), push the
 ##   crate off the ledge and onto the plate to open the gate.
-## Room 2, Two Weights: the gate needs two plates: one crate and... the Shade. Lure it onto the
-##   second plate by standing still, then move. Behind the gate the slammers never rest,
+## Room 2, Two Weights: the gate needs two plates, each held down by a crate (the Shade does
+##   not count here). One orb: push a crate onto a plate, take the orb back, push the other. Behind the gate the slammers never rest,
 ##   unless the orb sleeps in the reliquary.
 ## Room 3, The Long Sleep: the key is in a glass dome high up. Its plate is on the ground and
 ##   the crate is up on a ledge, under a slammer, reached by the moss lift, with a Shade
@@ -76,10 +76,13 @@ func _build_vigil() -> void:
 
 func _build_two_weights() -> void:
 	_shade(Vector2(6990, floor_middle), 6600.0, 7160.0)
+	_crate(Vector2(6680, 470))
 	_crate(Vector2(6790, 470))
 	var plate_a := _plate(6900.0)
 	var plate_b := _plate(7040.0)
-	_hint(Vector2(6970, 390), "Two weights hold the gate open.\nEven a shadow is heavy here.")
+	plate_a.set("shade_counts", false)
+	plate_b.set("shade_counts", false)
+	_hint(Vector2(6970, 390), "Two crates hold the gate open.")
 	_gate(7200.0, [plate_a, plate_b])
 	_reliquary(Vector2(7290, floor_middle), 450.0)
 	_hint(Vector2(7300, 330), "The reliquary lulls the restless to sleep.")

@@ -7,12 +7,12 @@
 [ext_resource type="PackedScene" path="res://Scenes/Entities/orb_platform.tscn" id="5_platform"]
 [ext_resource type="PackedScene" uid="uid://cuixeh0uak6yi" path="res://Scenes/Entities/the_hunter.tscn" id="6_hunter"]
 [ext_resource type="Script" uid="uid://b2g57ekc2hpvt" path="res://Scenes/Levels/area_2d.gd" id="6_w0lsm"]
+[ext_resource type="PackedScene" path="res://Scenes/Entities/escape_door.tscn" id="7_escape_door"]
 [ext_resource type="PackedScene" uid="uid://csof7u1fmw303" path="res://Scenes/Entities/block_tree.tscn" id="7_hlgat"]
 [ext_resource type="PackedScene" path="res://Scenes/Entities/pressure_plate.tscn" id="8_pressure_plate"]
 [ext_resource type="PackedScene" uid="uid://bmq83348pp2t0" path="res://Scenes/Entities/box_slammer.tscn" id="9_box_slammer"]
 [ext_resource type="PackedScene" path="res://Scenes/Entities/glass_dome.tscn" id="10_glass_dome"]
 [ext_resource type="PackedScene" uid="uid://crxj5o7w53va1" path="res://Scenes/Entities/key_door.tscn" id="11_key_door"]
-[ext_resource type="PackedScene" path="res://Scenes/Entities/orb_door.tscn" id="12_orb_door"]
 [ext_resource type="Shader" uid="uid://cqcgmn4t8a2m1" path="res://Assets/Objects/WatchingTree/tree_blend.gdshader" id="codex_bg_ext_1"]
 [ext_resource type="Texture2D" uid="uid://ogrcjstim8et" path="res://Assets/Objects/WatchingTree/tree8.png" id="codex_bg_ext_2"]
 [ext_resource type="PackedScene" path="res://Scenes/Entities/watching_tree.tscn" id="codex_bg_ext_3"]
@@ -27,6 +27,9 @@ size = Vector2(4, 32)
 
 [sub_resource type="RectangleShape2D" id="SupportShapeSmall"]
 size = Vector2(74.00002, 30.970184)
+
+[sub_resource type="RectangleShape2D" id="EscapeGateCollision"]
+size = Vector2(72, 91.63635)
 
 [sub_resource type="RectangleShape2D" id="Ground10LeftSupportShape"]
 size = Vector2(108.8, 33.5)
@@ -107,7 +110,7 @@ scale = Vector2(38.34194, 6.5431304)
 color = Color(0.23546666, 0.4139393, 0.3771598, 1)
 
 [node name="Player" parent="." unique_id=456008934 instance=ExtResource("2_u872a")]
-position = Vector2(2173, 247)
+position = Vector2(126, 416)
 
 [node name="OrbCrate" parent="." unique_id=1770349636 instance=ExtResource("3_crate")]
 position = Vector2(850, 504)
@@ -348,6 +351,10 @@ position = Vector2(2697, 295.5)
 scale = Vector2(1.375, 1.375)
 collision_mask = 7
 
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer3/EscapeGateBlockerL3" unique_id=1757772001]
+position = Vector2(0, 70)
+shape = SubResource("EscapeGateCollision")
+
 [node name="OrbPlatform" parent="LayerManager/Layer3" unique_id=252267087 instance=ExtResource("5_platform")]
 position = Vector2(2376, 278)
 scale = Vector2(0.58, 0.58)
@@ -562,6 +569,11 @@ metadata/_edit_lock_ = true
 position = Vector2(2697, 327.5)
 scale = Vector2(1.375, 1.375)
 collision_mask = 7
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer2/EscapeGateBlockerL2" unique_id=1613952139]
+position = Vector2(0, 94.18181)
+scale = Vector2(0.99999994, 0.99999994)
+shape = SubResource("EscapeGateCollision")
 
 [node name="Ground" type="StaticBody2D" parent="LayerManager/Layer2" unique_id=937467975]
 position = Vector2(0, 552)
@@ -903,36 +915,6 @@ detection_radius = 256.0
 bite_radius = 64.0
 activation_platform_path = NodePath("../OrbPlatform3")
 hide_when_activation_platform_recalled = true
-damage_recoil_multiplier = 0.5
-
-[node name="TheHunter2" parent="LayerManager/Layer2" unique_id=2132306415 instance=ExtResource("6_hunter")]
-position = Vector2(2175, 525)
-scale = Vector2(0.425, 0.425)
-detection_radius = 448.0
-bite_radius = 178.0
-activation_platform_path = NodePath("../../Layer3/OrbPlatform")
-hide_when_activation_platform_recalled = true
-fade_when_activation_platform_recalled = true
-damage_recoil_multiplier = 0.5
-
-[node name="TheHunter3" parent="LayerManager/Layer2" unique_id=1395056201 instance=ExtResource("6_hunter")]
-position = Vector2(2376, 524)
-scale = Vector2(0.425, 0.425)
-detection_radius = 448.0
-bite_radius = 178.0
-activation_platform_path = NodePath("../../Layer3/OrbPlatform")
-hide_when_activation_platform_recalled = true
-fade_when_activation_platform_recalled = true
-damage_recoil_multiplier = 0.5
-
-[node name="TheHunter4" parent="LayerManager/Layer2" unique_id=1383860169 instance=ExtResource("6_hunter")]
-position = Vector2(1971.9999, 340)
-scale = Vector2(0.425, 0.425)
-detection_radius = 448.0
-bite_radius = 178.0
-activation_platform_path = NodePath("../../Layer3/OrbPlatform")
-hide_when_activation_platform_recalled = true
-fade_when_activation_platform_recalled = true
 damage_recoil_multiplier = 0.5
 
 [node name="Ground13SupportPlatform" type="StaticBody2D" parent="LayerManager/Layer2" unique_id=2031594528 groups=["LayerDownLocked", "LayerSwitchLocked"]]
@@ -1590,9 +1572,14 @@ position = Vector2(2697, 359.5)
 scale = Vector2(1.375, 1.375)
 collision_mask = 7
 
-[node name="OrbDoor" parent="LayerManager/Layer1" unique_id=529946510 instance=ExtResource("12_orb_door")]
-position = Vector2(2762, 585)
-activation_platform_path = NodePath("../../Layer3/OrbPlatform")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/EscapeGateBlockerL1" unique_id=481682957]
+position = Vector2(0, 70)
+shape = SubResource("EscapeGateCollision")
+
+[node name="EscapeGate" parent="LayerManager/Layer1" unique_id=358938542 instance=ExtResource("7_escape_door")]
+position = Vector2(2697, 552)
+scale = Vector2(1.375, 1.375)
+platform_path = NodePath("../../Layer3/OrbPlatform")
 
 [node name="SupportPlatform1240" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=1177062555 groups=["Ground2PressureSupport", "LayerSwitchLocked"]]
 position = Vector2(1240, 584)
@@ -1752,8 +1739,8 @@ position = Vector2(5118, 547)
 scale = Vector2(0.685, 0.685)
 activation_signal_path = NodePath("../Ground17GlassDome")
 
-[node name="PressurePlate1" parent="LayerManager/Layer1" unique_id=470995964 instance=ExtResource("8_pressure_plate")]
-position = Vector2(1114, 486)
+[node name="PressurePlate1" parent="LayerManager/Layer2" unique_id=470995964 instance=ExtResource("8_pressure_plate")]
+position = Vector2(1114, 520)
 controlled_platform_path = NodePath("../../Layer2/Ground2")
 supporting_collision_group = &"Ground2PressureSupport"
 
