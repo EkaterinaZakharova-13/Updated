@@ -11,10 +11,10 @@ extends Node2D
 ##
 ## Room 1, The Vigil: ride the moss lift (stand still while the Shade comes closer), push the
 ##   crate off the ledge and onto the plate to open the gate.
-## Room 2, The Quick Thorns: no crate of its own. The first gate stays open a little after its
-##   crate leaves the plate: bring that crate along. On this plate (the Shade does not count) the
-##   second gate opens only for a moment: dash through (call the orb back from the other side).
-##   Behind it the slammers never rest, unless the orb sleeps in the reliquary.
+## Room 2, Two Weights: the gate needs two plates held down by crates (the Shade does not
+##   count here), but only one crate waits here. The other is room 1's: the first gate closes
+##   right after its crate leaves the plate, so dash with that crate to get it through.
+##   Behind the gate the slammers never rest, unless the orb sleeps in the reliquary.
 ## Room 3, The Long Sleep: the key is in a glass dome high up. Its plate is on the ground and
 ##   the crate is up on a ledge, under a slammer, reached by the moss lift, with a Shade
 ##   waiting at the bottom. Only one orb for the crate, the reliquary and the climb.
@@ -40,10 +40,16 @@ const HINT := preload("res://Scenes/UI/movement_hint.tscn")
 @export var floor_back := 488.0
 @export var floor_middle := 520.0
 @export var floor_front := 552.0
+## How long room 1's gate stays open after its crate leaves the plate (s): short, so only a
+## dash gets the crate through.
+@export var linger_room1 := 0.1
+## Pushing a crate while dashing: it goes this fast (a walk pushes it at 150).
+@export var dash_push_speed := 420.0
 
 var _lane: Node
 var _platform_count := 0
 var _counts := {}
+var _crates: Array[Node] = []
 
 
 func _ready() -> void:
@@ -60,6 +66,16 @@ func _ready() -> void:
 	_rewire_doors.call_deferred()
 
 
+## Dashing while pushing a crate shoves it along fast (the team's crate is pushed at 150).
+func _physics_process(_delta: float) -> void:
+	var player := get_tree().get_first_node_in_group("Player")
+	var dashing := player != null and float(player.get("dash_duration_remaining")) > 0.0
+	for crate in _crates:
+		if is_instance_valid(crate):
+			crate.set("max_push_speed", dash_push_speed if dashing else 150.0)
+			crate.set("push_force", 4400.0 if dashing else 1450.0)
+
+
 # --- Room 1: The Vigil -------------------------------------------------------------------
 
 func _build_vigil() -> void:
@@ -68,20 +84,26 @@ func _build_vigil() -> void:
 	_hint(Vector2(6080, 330), "The moss lifts only those who rest.")
 	_lift(6080.0)
 	_ledge(6130.0, 6430.0, 360.0)
-	_crate(Vector2(6320, 330))
+	# It goes on into room 2, and no further than its plate there (so it never gets stuck
+	# against the crate waiting there).
+	_crate(Vector2(6320, 330)).set("push_x_bounds", Vector2(6200, 6900))
 	var plate := _plate(6470.0)
-	_gate(6560.0, [plate]).set("linger", 3.0)
+	_gate(6560.0, [plate]).set("linger", linger_room1)
+	_hint(Vector2(6430, 410), "Dash with the crate before the thorns close.")
 
 
-# --- Room 2: The Quick Thorns -------------------------------------------------------------
+# --- Room 2: Two Weights ------------------------------------------------------------------
 
 func _build_two_weights() -> void:
 	_shade(Vector2(6990, floor_middle), 6600.0, 7160.0)
-	_hint(Vector2(6640, 330), "Bring the crate along.")
-	var plate := _plate(6870.0)
-	plate.set("shade_counts", false)
-	_hint(Vector2(6950, 410), "The thorns part only for a moment. Dash!")
-	_gate(7200.0, [plate]).set("open_for", 0.45)
+	# The crate already here, between the plates: it only goes right, onto the second plate.
+	_crate(Vector2(7040, 470)).set("push_x_bounds", Vector2(7040, 7100))
+	var plate_a := _plate(6900.0)
+	var plate_b := _plate(7100.0)
+	plate_a.set("shade_counts", false)
+	plate_b.set("shade_counts", false)
+	_hint(Vector2(6970, 390), "Two crates hold the gate open.")
+	_gate(7200.0, [plate_a, plate_b])
 	_reliquary(Vector2(7290, floor_middle), 450.0)
 	_hint(Vector2(7300, 330), "The reliquary lulls the restless to sleep.")
 	for x in [7420.0, 7530.0, 7640.0]:
@@ -166,10 +188,12 @@ func _ledge(x0: float, x1: float, top: float) -> void:
 	body.global_position = Vector2((x0 + x1) * 0.5, top + 12.0)
 
 
-func _crate(at: Vector2) -> void:
+func _crate(at: Vector2) -> Node:
 	var crate := CRATE.instantiate()
 	crate.position = at
 	add_child(crate)
+	_crates.append(crate)
+	return crate
 
 
 func _plate(x: float) -> Area2D:
