@@ -285,14 +285,14 @@ func _stone(left: float, width: float) -> void:
 	body.add_child(sprite)
 	sprite.global_transform = Transform2D(0.0, Vector2(width_scale, height_scale), 0.0, Vector2(rect.get_center().x, top + 2.0))
 	if settings:
-		var material := ShaderMaterial.new()
-		material.shader = STONE_SHADER
+		var mat := ShaderMaterial.new()
+		mat.shader = STONE_SHADER
 		for p in ["tint", "fog", "fog_color", "water_color", "underwater_visibility", "highlight"]:
-			material.set_shader_parameter(p, settings.get(p))
-		material.set_shader_parameter("surface_y", top)
-		material.set_shader_parameter("in_water", true)
-		material.set_shader_parameter("water_y", water_y)
-		sprite.material = material
+			mat.set_shader_parameter(p, settings.get(p))
+		mat.set_shader_parameter("surface_y", top)
+		mat.set_shader_parameter("in_water", true)
+		mat.set_shader_parameter("water_y", water_y)
+		sprite.material = mat
 
 
 # --- Monsters -------------------------------------------------------------------------------

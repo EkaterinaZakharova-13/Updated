@@ -334,13 +334,13 @@ func _island(rect: Rect2) -> void:
 	sprite.scale = Vector2(width_scale, height_scale)
 	sprite.position = Vector2(0.0, -rect.size.y * 0.5 + 2.0)
 	if settings:
-		var material := ShaderMaterial.new()
-		material.shader = ISLAND_SHADER
+		var mat := ShaderMaterial.new()
+		mat.shader = ISLAND_SHADER
 		for p in ["tint", "fog", "fog_color", "water_color", "underwater_visibility", "highlight"]:
-			material.set_shader_parameter(p, settings.get(p))
-		material.set_shader_parameter("surface_y", rect.position.y)
-		material.set_shader_parameter("in_water", false)
-		sprite.material = material
+			mat.set_shader_parameter(p, settings.get(p))
+		mat.set_shader_parameter("surface_y", rect.position.y)
+		mat.set_shader_parameter("in_water", false)
+		sprite.material = mat
 	body.add_child(sprite)
 
 

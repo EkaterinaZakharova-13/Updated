@@ -48,7 +48,7 @@ func _save(img: Image, box: Rect2i, file_name: String) -> Dictionary:
 	crop.save_png(ProjectSettings.globalize_path(OUT + "/" + file_name))
 	# The walkable top: the first row that is solid across the middle of the slab.
 	var top := 0
-	var mid := crop.get_width() / 2
+	var mid := floori(crop.get_width() / 2.0)
 	for y in crop.get_height():
 		if crop.get_pixel(mid, y).a > 0.5:
 			top = y
@@ -60,7 +60,7 @@ func _save(img: Image, box: Rect2i, file_name: String) -> Dictionary:
 		for x in range(0, crop.get_width(), 4):
 			if crop.get_pixel(x, y).a > 0.5:
 				solid += 1
-		if solid < crop.get_width() / 4 * 0.75:
+		if solid < floori(crop.get_width() / 4.0) * 0.75:
 			break
 		slab_bottom = y
 	return {"file": file_name, "size": [crop.get_width(), crop.get_height()], "top": top, "slab_bottom": slab_bottom}
@@ -72,9 +72,9 @@ func _platforms(img: Image) -> Array[Rect2i]:
 	seen.resize(_w * _h)
 	var pieces: Array = []
 	for start in _w * _h:
-		if seen[start] == 1 or img.get_pixel(start % _w, start / _w).a < 0.5:
+		if seen[start] == 1 or img.get_pixel(start % _w, floori(start / float(_w))).a < 0.5:
 			continue
-		var box := Rect2i(start % _w, start / _w, 1, 1)
+		var box := Rect2i(start % _w, floori(start / float(_w)), 1, 1)
 		var count := 0
 		var stack := PackedInt32Array([start])
 		seen[start] = 1
@@ -83,7 +83,7 @@ func _platforms(img: Image) -> Array[Rect2i]:
 			stack.resize(stack.size() - 1)
 			count += 1
 			var x := k % _w
-			var y := k / _w
+			var y := floori(k / float(_w))
 			box = box.expand(Vector2i(x, y))
 			for n in [k - 1, k + 1, k - _w, k + _w]:
 				if n < 0 or n >= _w * _h or seen[n] == 1:
@@ -135,12 +135,12 @@ func _cut_out(img: Image) -> Image:
 		stack.resize(stack.size() - 1)
 		if outside[k] == 1:
 			continue
-		var c := img.get_pixel(k % _w, k / _w)
+		var c := img.get_pixel(k % _w, floori(k / float(_w)))
 		if minf(c.r, minf(c.g, c.b)) < WHITE and c.a > 0.5:
 			continue
 		outside[k] = 1
 		var x := k % _w
-		var y := k / _w
+		var y := floori(k / float(_w))
 		if x > 0: stack.append(k - 1)
 		if x < _w - 1: stack.append(k + 1)
 		if y > 0: stack.append(k - _w)

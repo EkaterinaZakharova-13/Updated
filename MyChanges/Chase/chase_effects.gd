@@ -56,7 +56,6 @@ var _intensity := 0.0
 var _kick := 0.0      # extra shake that dies away (turn, footsteps)
 var _pulse := 0.0     # heartbeat pulse on the vignette
 var _beat_timer := 0.0
-var _second_beat := -1.0
 var _step_timer := 0.0
 var _fade := 0.0      # everything on (1) or off (0)
 
@@ -282,8 +281,8 @@ func _heartbeat_sound() -> AudioStreamWAV:
 	return wav
 
 
-func _thump(t: float, start: float, gain: float) -> float:
-	var x := t - start
+func _thump(t: float, beat_start: float, gain: float) -> float:
+	var x := t - beat_start
 	if x < 0.0:
 		return 0.0
 	# A low sine that drops in pitch and dies away quickly, with a soft attack. Its overtones

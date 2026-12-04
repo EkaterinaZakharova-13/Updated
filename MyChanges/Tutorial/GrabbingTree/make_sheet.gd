@@ -34,7 +34,7 @@ var _h := 0
 func _initialize() -> void:
 	var source := Image.load_from_file(ProjectSettings.globalize_path(SOURCE))
 	source.convert(Image.FORMAT_RGBA8)
-	var cell_w := source.get_width() / FRAMES
+	var cell_w := floori(source.get_width() / float(FRAMES))
 	_w = CROP.size.x
 	_h = CROP.size.y
 	var rows := ceili(float(FRAMES) / COLUMNS)
@@ -45,7 +45,7 @@ func _initialize() -> void:
 		var frame := source.get_region(Rect2i(CROP.position + Vector2i(i * cell_w, 0), CROP.size))
 		var painted := _paint(frame)
 		sheet.blit_rect(painted.image, Rect2i(Vector2i.ZERO, painted.image.get_size()),
-				Vector2i((i % COLUMNS) * _w, (i / COLUMNS) * _h))
+				Vector2i((i % COLUMNS) * _w, floori(i / float(COLUMNS)) * _h))
 		eye_sum += painted.eye_sum
 		eye_weight += painted.eye_weight
 	sheet.save_png(ProjectSettings.globalize_path(DIR + "grabbing_tree_sheet.png"))
@@ -105,7 +105,7 @@ func _paint(frame: Image) -> Dictionary:
 	for i in n:
 		eye[i] = alpha[i] * clampf((lum[i] - 0.2) / 0.1, 0.0, 1.0) if depth[i] > 3.0 else 0.0
 		if eye[i] > 0.5:
-			eye_sum += Vector2(i % _w, i / _w)
+			eye_sum += Vector2(i % _w, floori(i / float(_w)))
 			eye_weight += 1.0
 	var glow := _blur(eye, 3, 14)
 	var lx := roundi(LIGHT.x * 5.0)

@@ -21,7 +21,7 @@ var _h := 0
 
 func _initialize() -> void:
 	var sheet := _cut_out(Image.load_from_file(ProjectSettings.globalize_path(SHEET)))
-	var cell := Vector2i(_w / COLUMNS, _h / ROWS)
+	var cell := Vector2i(floori(_w / float(COLUMNS)), floori(_h / float(ROWS)))
 	# Each picture's used box. The door frame (the stone arch and its right post) does not move
 	# while the door swings open, so the pictures are lined up on its top and right side.
 	var boxes: Array[Rect2i] = []
@@ -87,12 +87,12 @@ func _cut_out(img: Image) -> Image:
 		stack.resize(stack.size() - 1)
 		if outside[k] == 1:
 			continue
-		var c := img.get_pixel(k % _w, k / _w)
+		var c := img.get_pixel(k % _w, floori(k / float(_w)))
 		if minf(c.r, minf(c.g, c.b)) < WHITE and c.a > 0.5:
 			continue
 		outside[k] = 1
 		var x := k % _w
-		var y := k / _w
+		var y := floori(k / float(_w))
 		if x > 0: stack.append(k - 1)
 		if x < _w - 1: stack.append(k + 1)
 		if y > 0: stack.append(k - _w)
