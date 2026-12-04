@@ -44,6 +44,13 @@ extends Node
 @export var max_platform_width := 400.0
 ## Bodies whose name starts with one of these have their own art and are left alone.
 @export var skip_names: PackedStringArray = ["OrbPlatform", "EscapeGate"]
+## ... except these, painted with your small platform pictures (Platforms/art, cut from
+## Platforms/source by Tools/make_platform_art.gd): the orb holder's three steps.
+@export var painted_names: PackedStringArray = ["OrbPlatform4Step"]
+## The orb crate's bridge (Layer1/OrbCrate4Bridge*) gets your long platform picture.
+@export var paint_bridge := true
+## Where the bridge picture goes (x from, x to). Its top is the bridge's walkable top.
+@export var bridge_span := Vector2(4420.0, 4836.0)
 
 @export_group("Merging")
 ## Copies of a platform in other lanes are merged when they are at most this far apart
@@ -77,6 +84,12 @@ extends Node
 	# the plates and holders on them stay where they are).
 	"Ground10Left": Rect2(1409, 334, 121, 32),
 	"Ground17SupportPlatform": Rect2(4735, 65, 200, 32),
+	# The orb holder's three steps (painted with your pictures): 16 px wider, and lower (60, 41
+	# and 20 px) so the first one can be reached from the front lane too (each lane used to have
+	# its own copy at its own height; now it is one step for every lane, like all platforms).
+	"OrbPlatform4Step1": Rect2(4611, 465, 80, 27),
+	"OrbPlatform4Step2": Rect2(4521, 410, 80, 27),
+	"OrbPlatform4Step3": Rect2(4434, 355, 80, 27),
 }
 ## New platforms: top-left corner of the walkable top and width/height. They go into the
 ## middle lane and are merged/painted like every other platform.
@@ -153,6 +166,8 @@ func _ready() -> void:
 		return
 	_start_floors_later(layer_manager)
 	_add_new_platforms(layer_manager)
+	if paint_bridge:
+		_paint_bridge(layer_manager)
 	for lane in layer_manager.get_children():
 		var lane_number := _lane_number(String(lane.name))
 		if lane_number == 0:
@@ -179,6 +194,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	for group in _groups:
 		_update(group, false)
+	_update_bridges()
 	# Orb holders only take the orb from their own lane (the back lane). Platforms work in
 	# every lane now, so the holders should too: F works from whatever lane you are in.
 	if orb_holders_any_lane:
@@ -204,11 +220,16 @@ func _update(group: Dictionary, force: bool) -> void:
 	if solid == group.solid and not force:
 		return
 	group.solid = solid
-	group.sprite.visible = solid
 	group.collision.set_deferred("disabled", not solid)
-	# Platforms that appear while you play (orb, pressure plate) rise up and fade in.
-	if solid and not force:
+	if force:
+		group.sprite.visible = solid
+	# Platforms that appear while you play (orb, pressure plate) rise up and fade in; when
+	# they go (orb taken back) they shake, crack and fall away.
+	elif solid:
 		_rise(group)
+	else:
+		_vanish(group.sprite, _final_rect(group))
+		_play_appear_sound(group, 0.6)
 
 
 
@@ -287,8 +308,12 @@ func _add(body: Node, lane_number: int) -> void:
 		return
 	if body.has_meta("my_platform"):
 		return
-	for prefix in skip_names:
+	var painted := false
+	for prefix in painted_names:
 		if String(body.name).begins_with(prefix):
+			painted = true
+	for prefix in skip_names:
+		if not painted and String(body.name).begins_with(prefix):
 			return
 	var shapes := _shapes(body)
 	if shapes.is_empty():
@@ -312,6 +337,12 @@ func _add(body: Node, lane_number: int) -> void:
 	var group := _find_group(lane_number, rect)
 	if group.is_empty():
 		group = _new_group(copy, in_water)
+		if painted:
+			group["art"] = _next_step_art()
+			_place(group)
+	# Standing on it you cannot switch lanes (as on the original).
+	if body.is_in_group("LayerSwitchLocked") and not group.body.is_in_group("LayerSwitchLocked"):
+		group.body.add_to_group("LayerSwitchLocked")
 	else:
 		group.copies.append(copy)
 		# A copy from a preferred lane decides where the platform is.
@@ -445,6 +476,12 @@ func _place(group: Dictionary) -> void:
 	var width_scale := rect.size.x * overhang / body_width
 	var reference_scale := reference_width * overhang / body_width
 	var height_scale := sqrt(width_scale * reference_scale)
+	if group.has("art"):
+		# Your own picture: as wide as the platform, keeping its shape.
+		texture = group.art.texture
+		surface = group.art.surface
+		width_scale = rect.size.x / group.art.width
+		height_scale = width_scale
 
 	var sprite: Sprite2D = group.sprite
 	sprite.texture = texture
@@ -481,24 +518,240 @@ func _is_unlocked(group: Dictionary) -> bool:
 
 ## The platform rises 24 px out of the water / mist and fades in.
 func _rise(group: Dictionary) -> void:
-	var sprite: Sprite2D = group.sprite
-	var tween := sprite.create_tween().set_parallel(true)
-	tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	var end_offset := sprite.offset
-	if sprite.has_meta("rise_offset"):
-		end_offset = sprite.get_meta("rise_offset")
-	else:
-		sprite.set_meta("rise_offset", end_offset)
-	# offset is in picture pixels; convert 24 world px with the sprite's vertical scale
-	sprite.offset = end_offset + Vector2(0, 24.0 / maxf(sprite.global_scale.y, 0.01))
-	sprite.self_modulate.a = 0.0
-	tween.tween_property(sprite, "offset", end_offset, appear_time)
-	tween.tween_property(sprite, "self_modulate:a", 1.0, appear_time * 0.7)
+	_appear(group.sprite, _final_rect(group))
 	_play_appear_sound(group)
 
 
+## A platform appears: it rises up out of a soft glow, a little too far and settles (with a
+## small squash), flashes pale, and motes of light drift up from it.
+func _appear(sprite: Sprite2D, rect: Rect2) -> void:
+	_stop_animation(sprite)
+	var end_offset := _rest_offset(sprite)
+	var end_scale := _rest_scale(sprite)
+	var lift := 30.0 / maxf(absf(sprite.global_scale.y), 0.01)
+	sprite.visible = true
+	sprite.offset = end_offset + Vector2(0, lift)
+	sprite.scale = Vector2(end_scale.x * 0.9, end_scale.y * 0.6)
+	sprite.self_modulate.a = 0.0
+	sprite.modulate = Color(2.2, 2.3, 2.6)
+	var tween := sprite.create_tween().set_parallel(true)
+	tween.tween_property(sprite, "offset", end_offset, appear_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(sprite, "scale", end_scale, appear_time * 0.8).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(sprite, "self_modulate:a", 1.0, appear_time * 0.45)
+	tween.tween_property(sprite, "modulate", Color.WHITE, appear_time * 1.1).set_trans(Tween.TRANS_SINE)
+	sprite.set_meta("animation", tween)
+	_burst(rect, true)
+
+
+## A platform goes (orb taken back): it trembles, cracks dark, and drops away into nothing
+## while bits of stone fall from it.
+func _vanish(sprite: Sprite2D, rect: Rect2) -> void:
+	if not sprite.visible:
+		return
+	_stop_animation(sprite)
+	var end_offset := _rest_offset(sprite)
+	var end_scale := _rest_scale(sprite)
+	var drop := 46.0 / maxf(absf(sprite.global_scale.y), 0.01)
+	var shake := 3.0 / maxf(absf(sprite.global_scale.x), 0.01)
+	var tween := sprite.create_tween()
+	for i in 5:
+		var side := shake * (1.0 if i % 2 == 0 else -1.0) * (1.0 - i * 0.15)
+		tween.tween_property(sprite, "offset", end_offset + Vector2(side, 0), 0.035)
+	tween.tween_property(sprite, "offset", end_offset, 0.035)
+	tween.tween_property(sprite, "modulate", Color(0.45, 0.45, 0.5), 0.08)
+	tween.set_parallel(true)
+	tween.tween_property(sprite, "offset", end_offset + Vector2(0, drop), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(sprite, "scale", Vector2(end_scale.x * 0.96, end_scale.y * 1.04), 0.45)
+	tween.tween_property(sprite, "self_modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.set_parallel(false)
+	tween.tween_callback(func() -> void:
+		sprite.visible = false
+		sprite.offset = end_offset
+		sprite.scale = end_scale
+		sprite.self_modulate.a = 1.0
+		sprite.modulate = Color.WHITE)
+	sprite.set_meta("animation", tween)
+	_burst(rect, false)
+
+
+func _stop_animation(sprite: Sprite2D) -> void:
+	if sprite.has_meta("animation"):
+		var old: Tween = sprite.get_meta("animation")
+		if old and old.is_valid():
+			old.kill()
+	sprite.offset = _rest_offset(sprite)
+	sprite.scale = _rest_scale(sprite)
+
+
+## Where the picture sits when nothing moves it (remembered the first time).
+func _rest_offset(sprite: Sprite2D) -> Vector2:
+	if not sprite.has_meta("rest_offset"):
+		sprite.set_meta("rest_offset", sprite.offset)
+	return sprite.get_meta("rest_offset")
+
+
+func _rest_scale(sprite: Sprite2D) -> Vector2:
+	if not sprite.has_meta("rest_scale"):
+		sprite.set_meta("rest_scale", sprite.scale)
+	return sprite.get_meta("rest_scale")
+
+
+## Light drifting up (appearing) or bits of dark stone falling (going), along the platform.
+func _burst(rect: Rect2, appearing: bool) -> void:
+	var particles := CPUParticles2D.new()
+	particles.one_shot = true
+	particles.explosiveness = 0.75 if appearing else 0.9
+	particles.amount = clampi(int(rect.size.x / 6.0), 10, 60)
+	particles.lifetime = 1.1 if appearing else 0.8
+	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	particles.emission_rect_extents = Vector2(rect.size.x * 0.5, 4.0)
+	particles.position = Vector2(rect.get_center().x, rect.position.y + (2.0 if appearing else 10.0))
+	particles.texture = _mote_texture()
+	particles.z_as_relative = false
+	particles.z_index = art_z_index + 1
+	var ramp := Gradient.new()
+	if appearing:
+		particles.direction = Vector2.UP
+		particles.spread = 25.0
+		particles.initial_velocity_min = 20.0
+		particles.initial_velocity_max = 60.0
+		particles.gravity = Vector2(0, -25)
+		particles.scale_amount_min = 0.12
+		particles.scale_amount_max = 0.3
+		ramp.colors = PackedColorArray([Color(0.85, 0.92, 1.0, 0.95), Color(0.7, 0.8, 1.0, 0.0)])
+	else:
+		particles.direction = Vector2.DOWN
+		particles.spread = 40.0
+		particles.initial_velocity_min = 10.0
+		particles.initial_velocity_max = 50.0
+		particles.gravity = Vector2(0, 700)
+		particles.angular_velocity_min = -200.0
+		particles.angular_velocity_max = 200.0
+		particles.scale_amount_min = 0.1
+		particles.scale_amount_max = 0.22
+		ramp.colors = PackedColorArray([Color(0.12, 0.12, 0.14, 1.0), Color(0.1, 0.1, 0.12, 0.0)])
+	particles.color_ramp = ramp
+	add_child(particles)
+	particles.emitting = true
+	particles.finished.connect(particles.queue_free)
+
+
+var _mote: Texture2D
+func _mote_texture() -> Texture2D:
+	if _mote == null:
+		var texture := GradientTexture2D.new()
+		texture.width = 32
+		texture.height = 32
+		texture.fill = GradientTexture2D.FILL_RADIAL
+		texture.fill_from = Vector2(0.5, 0.5)
+		texture.fill_to = Vector2(0.5, 0.0)
+		var gradient := Gradient.new()
+		gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+		texture.gradient = gradient
+		_mote = texture
+	return _mote
+
+
+# --- Your platform pictures -------------------------------------------------------------------
+
+const ART := "res://MyChanges/Platforms/art/"
+var _art_info: Dictionary
+var _step_art_index := 0
+
+
+func _art() -> Dictionary:
+	if _art_info.is_empty():
+		_art_info = JSON.parse_string(FileAccess.get_file_as_string(ART + "art.json"))
+	return _art_info
+
+
+## The next small platform picture (each step gets a different one).
+func _next_step_art() -> Dictionary:
+	var steps: Array = _art().steps
+	var info: Dictionary = steps[[0, 4, 2, 6, 1, 3, 5][_step_art_index % 7] % steps.size()]
+	_step_art_index += 1
+	return _art_entry(info)
+
+
+func _art_entry(info: Dictionary) -> Dictionary:
+	# The walkable top: a few px into the slab's top face (it is drawn a little from above).
+	return {
+		"texture": load(ART + String(info.file)),
+		"surface": Vector2(float(info.size[0]) * 0.5, float(info.top) + 7.0),
+		"width": float(info.size[0]),
+	}
+
+
+## The orb crate's bridge: your long picture over the bridge deck. It appears and goes with
+## the deck (the crate switches the deck's collision), with the same animations.
+func _paint_bridge(layer_manager: Node) -> void:
+	var deck := layer_manager.get_node_or_null("Layer1/OrbCrate4BridgeDeck") as Node2D
+	if deck == null:
+		return
+	var deck_shape: CollisionShape2D = null
+	for child in deck.get_children():
+		if child is CollisionShape2D:
+			deck_shape = child
+	if deck_shape == null:
+		return
+	# The grey slabs stay hidden for good.
+	for node in deck.get_parent().get_children():
+		if String(node.name).begins_with("OrbCrate4Bridge"):
+			for child in node.get_children():
+				if child is ColorRect:
+					child.queue_free()
+	var top := _shape_rect(deck_shape).position.y
+	var rect := Rect2(bridge_span.x, top, bridge_span.y - bridge_span.x, 22.0)
+	var art := _art_entry(_art().bridge)
+	var sprite := Sprite2D.new()
+	sprite.name = "BridgeArt"
+	sprite.texture = art.texture
+	sprite.centered = false
+	sprite.offset = -art.surface
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.z_as_relative = false
+	sprite.z_index = art_z_index
+	var s: float = rect.size.x / art.width
+	sprite.scale = Vector2(s, s)
+	sprite.position = Vector2(rect.get_center().x, rect.position.y + 2.0)
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	material.set_shader_parameter("tint", tint)
+	material.set_shader_parameter("fog", fog)
+	material.set_shader_parameter("fog_color", fog_color)
+	material.set_shader_parameter("highlight", highlight)
+	material.set_shader_parameter("surface_y", rect.position.y)
+	material.set_shader_parameter("in_water", false)
+	sprite.material = material
+	sprite.visible = false
+	add_child(sprite)
+	_bridges.append({"sprite": sprite, "shape": deck_shape, "rect": rect, "solid": false, "body": sprite})
+
+
+var _bridges: Array[Dictionary] = []
+
+
+func _update_bridges() -> void:
+	for bridge in _bridges:
+		var shape: CollisionShape2D = bridge.shape
+		if not is_instance_valid(shape):
+			continue
+		var solid: bool = not shape.disabled and shape.is_visible_in_tree()
+		if solid == bridge.solid:
+			continue
+		bridge.solid = solid
+		if not _loaded:
+			bridge.sprite.visible = solid
+		elif solid:
+			_appear(bridge.sprite, bridge.rect)
+			_play_appear_sound(bridge)
+		else:
+			_vanish(bridge.sprite, bridge.rect)
+			_play_appear_sound(bridge, 0.6)
+
+
 ## Plays the appear sound from where the platform is.
-func _play_appear_sound(group: Dictionary) -> void:
+func _play_appear_sound(group: Dictionary, pitch := 1.0) -> void:
 	if appear_sound.is_empty() or not ResourceLoader.exists(appear_sound):
 		return
 	var body: Node2D = group.body
@@ -512,7 +765,7 @@ func _play_appear_sound(group: Dictionary) -> void:
 		voice.attenuation = 0.8
 		body.add_child(voice)
 	voice.volume_db = appear_sound_db
-	voice.pitch_scale = randf_range(0.96, 1.04)
+	voice.pitch_scale = randf_range(0.96, 1.04) * pitch
 	voice.play()
 
 

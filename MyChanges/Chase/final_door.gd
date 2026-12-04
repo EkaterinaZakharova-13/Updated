@@ -12,7 +12,7 @@ const FRAMES := "res://MyChanges/Chase/frames/"
 const OPEN_SOUND := preload("res://MyChanges/Sound/creepy_groan_1.wav")
 
 ## How tall the door is standing (px). She is 56.
-@export var height := 230.0
+@export var height := 180.0
 ## She opens it from this far away (px), so she does not wait in front of it with them behind her.
 @export var open_radius := 240.0
 @export var open_time := 0.9
