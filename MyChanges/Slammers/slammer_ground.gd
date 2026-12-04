@@ -6,6 +6,11 @@ extends Node
 ## is none, over a pit), it just hovers and waits instead of slamming into thin air. As soon as a platform is there (one that appears with the
 ## orb or a pressure plate, a moss lift, the ground ...) it starts slamming again.
 ## The team's Scripts/box_slammer.gd is not changed: this only holds its timer while it waits.
+##
+## Slammers in `stay_awake` keep attacking for good once they have woken up: the monster book
+## by the glass dome (BoxSlammer6) wakes when the orb goes into the bridge crate (OrbCrate4),
+## and taking the orb back out no longer puts it to sleep. Dying reloads the level, so it
+## sleeps again until you open the bridge again.
 
 const SLAMMER_SCRIPT := "box_slammer.gd"
 const AIRBORNE := 0
@@ -14,6 +19,8 @@ const AIRBORNE := 0
 @export_flags_2d_physics var platform_mask := 7
 ## A platform this much further down than the slam reaches still counts (px).
 @export var extra_reach := 24.0
+## Names of slammers that never go back to sleep once they woke up.
+@export var stay_awake: PackedStringArray = ["BoxSlammer6"]
 
 var _slammers: Array[Node2D] = []
 
@@ -41,6 +48,10 @@ func _physics_process(_delta: float) -> void:
 		if not is_instance_valid(slammer):
 			_slammers.erase(slammer)
 			continue
+		# Woken up once: from now on it no longer waits for its crate or holder.
+		if stay_awake.has(String(slammer.name)) and bool(slammer.get("_activation_required")) and bool(slammer.get("_movement_active")):
+			slammer.set("_activation_required", false)
+			slammer.visible = true
 		if int(slammer.get("_state")) != AIRBORNE or not slammer.is_physics_processing():
 			continue
 		if not has_platform_below(slammer):
