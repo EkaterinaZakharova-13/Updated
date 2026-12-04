@@ -6,15 +6,13 @@ extends Node2D
 ##    sunk to the waist.
 ##  - Hunters (the team's the_hunter.tscn) lie in the ground in two of the three lanes and
 ##    burst out when the key is taken: change to the free lane, or dash past them.
-##  - More of the forest's monsters: the arm tree reaching after you, the black deer turning
-##    to stare, grabbing trees clawing at the path, crows bursting up when the men turn.
+##  - The black deer turning to stare, crows bursting up when the men turn. (No grabbing trees
+##    or arm trees here: those belong to the start of the game.)
 ##  - Watching trees (MyChanges/Effects/watching_forest.gd) all along the chase, staring.
 
 const WATER_DIR := "res://MyChanges/Water/Frames/water_%02d.png"
 const HUNTER := preload("res://Scenes/Entities/the_hunter.tscn")
-const ARM_TREE_SPOT := preload("res://MyChanges/ArmTree/arm_tree_spot.gd")
 const DEER_SPOT := preload("res://MyChanges/Deer/deer_spot.gd")
-const GRABBING_TREE := preload("res://MyChanges/Tutorial/GrabbingTree/grabbing_tree.gd")
 const CROWS := preload("res://Scenes/Entities/crow_pass.tscn")
 const CAW := preload("res://MyChanges/Sound/crow_call_2.wav")
 const STONE := preload("res://MyChanges/Platforms/water_island.png")
@@ -25,9 +23,9 @@ const STONE_BODY := Vector2(420, 154)
 
 @export_group("Lakes")
 ## Each lake: (from x, to x). Hedges and slammers inside a lake are left out.
-@export var lakes: PackedVector2Array = [Vector2(15900, 16500), Vector2(19300, 20000), Vector2(24400, 25200)]
+@export var lakes: PackedVector2Array = [Vector2(14200, 14800), Vector2(18000, 18700)]
 ## The stones of each lake: (width, gap between stones). Later lakes: smaller stones, wider gaps.
-@export var lake_stones: PackedVector2Array = [Vector2(110, 55), Vector2(95, 70), Vector2(80, 85)]
+@export var lake_stones: PackedVector2Array = [Vector2(110, 55), Vector2(90, 75)]
 ## Water line (world y): a little below the front lane's floor (552).
 @export var water_y := 566.0
 @export var water_fps := 8.0
@@ -39,25 +37,20 @@ const STONE_BODY := Vector2(420, 154)
 ## Each hunter group: (x, lane, lane): two lanes with a hunter, the third lane is free.
 ## Lanes: 1 back, 2 middle, 3 front.
 @export var hunters: Array[Vector3] = [
-	Vector3(14160, 2, 3), Vector3(15000, 1, 2), Vector3(20200, 1, 3),
-	Vector3(25330, 2, 3), Vector3(26880, 1, 3), Vector3(27740, 1, 2),
+	Vector3(12900, 2, 3), Vector3(16100, 1, 3), Vector3(19100, 1, 2),
 ]
 @export var hunter_scale := 0.55
 @export var hunter_bite_percent := 8.0
 
 @export_group("Monsters")
-## The arm tree (MyChanges/ArmTree), standing behind the path.
-@export var arm_trees_x: PackedFloat32Array = [17000, 23600]
 ## The black deer (MyChanges/Deer), far back in the forest.
-@export var deer_x: PackedFloat32Array = [13300, 21800, 26300]
-## Grabbing trees (the first monster) right behind the path, clawing at you as you pass.
-@export var grabbing_trees_x: PackedFloat32Array = [12450, 18700, 22150, 27150]
+@export var deer_x: PackedFloat32Array = [13000, 16700, 19700]
 ## Crows burst up from the trees here (and when the men turn).
-@export var crows_x: PackedFloat32Array = [13600, 18000, 21500, 26000]
+@export var crows_x: PackedFloat32Array = [13300, 16300, 19000]
 
 @export_group("Staring trees")
 ## The watching forest goes on to here (its trees stand back from the lakes).
-@export var forest_to_x := 28600.0
+@export var forest_to_x := 21500.0
 
 var floor_back := 488.0
 var floor_middle := 520.0
@@ -67,7 +60,6 @@ var men: Array = []
 var _water_frames: Array[Texture2D] = []
 var _water_sprites: Array[Sprite2D] = []
 var _time := 0.0
-var _grabbers: Array[Node2D] = []
 var _crows_left: Array = []
 var _player: Node2D
 var _caw: AudioStreamPlayer2D
@@ -80,20 +72,12 @@ func build(chase: Node) -> void:
 	_extend_watching_forest()
 	for i in hunters.size():
 		_hunter_group(chase, hunters[i])
-	for x in arm_trees_x:
-		var spot := ARM_TREE_SPOT.new()
-		spot.name = "ChaseArmTree%d" % int(x)
-		spot.set("spot", Vector2(x, floor_back + 2.0))
-		spot.set("height", 470.0)
-		_root_add(spot)
 	for i in deer_x.size():
 		var spot := DEER_SPOT.new()
 		spot.name = "ChaseDeer%d" % int(deer_x[i])
 		spot.set("spot", Vector2(deer_x[i], 506.0))
 		spot.set("mirrored", i % 2 == 1)
 		_root_add(spot)
-	for x in grabbing_trees_x:
-		_grabbing_tree(x)
 	_crows_left = Array(crows_x)
 	_caw = AudioStreamPlayer2D.new()
 	_caw.stream = CAW
@@ -149,10 +133,6 @@ func _process(delta: float) -> void:
 				# Down the bank and up again over 120 px.
 				sink = maxf(sink, clampf(minf(x - lake.x, lake.y - x) / 120.0, 0.0, 1.0))
 			man.global_position.y = floor_back + wade_depth * sink
-	# Grabbing trees claw harder the closer you are.
-	for tree in _grabbers:
-		var d := absf(px - tree.global_position.x)
-		tree.set("near", clampf(1.0 - d / 500.0, 0.0, 1.0))
 	while not _crows_left.is_empty() and px > float(_crows_left[0]) - 300.0:
 		crows(float(_crows_left.pop_front()))
 
@@ -334,18 +314,6 @@ func _hunter_group(_chase: Node, group: Vector3) -> void:
 		hunter.z_index = lane * 1024 + int(floor_y)
 		add_child(hunter)
 
-
-func _grabbing_tree(x: float) -> void:
-	var tree := GRABBING_TREE.new()
-	tree.name = "ChaseGrabbingTree%d" % int(x)
-	tree.set("height", 330.0)
-	tree.set("voice_db", -14.0)
-	tree.z_as_relative = false
-	# Right behind the back lane: behind every lane and you, in front of the forest.
-	tree.z_index = 1010
-	add_child(tree)
-	tree.global_position = Vector2(x, floor_back + 30.0)
-	_grabbers.append(tree)
 
 
 func _extend_watching_forest() -> void:

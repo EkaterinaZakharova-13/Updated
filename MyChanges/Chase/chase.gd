@@ -42,17 +42,17 @@ const ISLAND_BODY_WIDTH := 197.0
 @export var start_stagger := 0.12
 @export var key_x := 10900.0
 ## Thorn hedges to jump over, and slammers to dodge, on the way to the door.
-@export var hedges_x: PackedFloat32Array = [11250, 12600, 13050, 14300, 14750, 16000, 16450, 17700, 18250, 19400, 19850, 21050, 22800, 23250, 24500, 24950, 26200, 26650, 27900, 28300]
-@export var slammers_x: PackedFloat32Array = [11550, 12850, 14520, 16220, 17950, 19620, 21250, 23020, 23450, 24720, 25150, 26420, 28100]
+@export var hedges_x: PackedFloat32Array = [11250, 13450, 16550, 19350]
+@export var slammers_x: PackedFloat32Array = [11600, 13750, 16850, 19550]
 ## Dead ends: a wall of thorn trees much too tall to jump. The only way on is up the
 ## floating islands in front of it and over the top. They run straight through it.
-@export var dead_ends_x: PackedFloat32Array = [12200, 13900, 15600, 17300, 19000, 20700, 22400, 24100, 25800, 27500]
-@export var dead_end_heights: PackedFloat32Array = [270, 300, 330, 360, 330, 360, 360, 390, 400, 420]
+@export var dead_ends_x: PackedFloat32Array = [12200, 15500, 17300, 20600]
+@export var dead_end_heights: PackedFloat32Array = [270, 330, 360, 400]
 ## How the islands go up to each wall (see steps_for): "stairs", "leaps", "tower" (zigzag),
 ## "switchback" (back two islands, then up to the wall); "-narrow" and "-steep" make it harder.
 ## They get harder towards the end.
-@export var dead_end_styles: PackedStringArray = ["stairs", "leaps", "tower", "stairs", "switchback", "tower-narrow", "leaps-narrow", "switchback-narrow", "tower-narrow-steep", "switchback-narrow-steep"]
-@export var door_x := 28700.0
+@export var dead_end_styles: PackedStringArray = ["stairs", "switchback", "tower-narrow", "leaps-narrow-steep"]
+@export var door_x := 21600.0
 
 ## Sent when the key is taken (the door listens to it).
 signal key_collected
@@ -100,9 +100,9 @@ func _ready() -> void:
 	for i in dead_ends_x.size():
 		_dead_end(dead_ends_x[i], dead_end_heights[i], dead_end_styles[i])
 	_hint(Vector2(dead_ends_x[0] - 520.0, 380), "A dead end. Climb!")
-	_hint(Vector2(dead_ends_x[4] - 700.0, 380), "Sometimes the way up goes back.")
-	_hint(Vector2(13990, 380), "Something waits in the ground. Change lanes!")
-	_hint(Vector2(15770, 380), "The water is deep. Use the stones.")
+	_hint(Vector2(dead_ends_x[1] - 700.0, 380), "Sometimes the way up goes back.")
+	_hint(Vector2(12730, 380), "Something waits in the ground. Change lanes!")
+	_hint(Vector2(14070, 380), "The water is deep. Use the stones.")
 	_build_door()
 	_effects = EFFECTS.new()
 	_effects.name = "ChaseEffects"
