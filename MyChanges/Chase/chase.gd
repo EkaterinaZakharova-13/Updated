@@ -18,6 +18,7 @@ const BRAMBLE := preload("res://Assets/Block_tree.png")
 const ROAR := preload("res://MyChanges/Sound/creepy_groan_2.wav")
 const WHISPER := preload("res://MyChanges/Sound/creepy_whisper_2.wav")
 const EFFECTS := preload("res://MyChanges/Chase/chase_effects.gd")
+const WORLD := preload("res://MyChanges/Chase/chase_world.gd")
 const GATE := preload("res://MyChanges/Sloth/sloth_gate.gd")
 const ISLAND := preload("res://MyChanges/Platforms/floating_island.png")
 const ISLAND_SHADER := preload("res://MyChanges/Platforms/platform.gdshader")
@@ -62,6 +63,8 @@ var _key_taken := false
 var _over := false
 var _voice: AudioStreamPlayer2D
 var _effects: CanvasLayer
+## The lakes, hunters, monsters and staring trees along the way (chase_world.gd).
+var _world: Node2D
 
 
 func _ready() -> void:
@@ -77,16 +80,29 @@ func _ready() -> void:
 		man.caught.connect(_on_caught)
 		add_child(man)
 		_men.append(man)
+	_world = WORLD.new()
+	_world.name = "ChaseWorld"
+	_world.set("floor_back", floor_back)
+	_world.set("floor_middle", floor_middle)
+	_world.set("floor_front", floor_front)
+	_world.set("men", _men)
+	add_child(_world)
+	_world.call("build", self)
 	_build_key()
 	_hint(Vector2(key_x, 360), "Take the key. Then run.")
+	# Not in the lakes (chase_world.gd): there the stones are the obstacle.
 	for x in hedges_x:
-		_hedge(x)
+		if not _world.call("in_lake", x, 80.0):
+			_hedge(x)
 	for x in slammers_x:
-		_slammer(x)
+		if not _world.call("in_lake", x, 80.0):
+			_slammer(x)
 	for i in dead_ends_x.size():
 		_dead_end(dead_ends_x[i], dead_end_heights[i], dead_end_styles[i])
 	_hint(Vector2(dead_ends_x[0] - 520.0, 380), "A dead end. Climb!")
 	_hint(Vector2(dead_ends_x[4] - 700.0, 380), "Sometimes the way up goes back.")
+	_hint(Vector2(13990, 380), "Something waits in the ground. Change lanes!")
+	_hint(Vector2(15770, 380), "The water is deep. Use the stones.")
 	_build_door()
 	_effects = EFFECTS.new()
 	_effects.name = "ChaseEffects"
@@ -154,6 +170,7 @@ func _on_key_touched(body: Node2D) -> void:
 	_effects.call("start")
 	# They all turn at once, the nearest ones first.
 	_voice.global_position = Vector2(key_x - 300.0, floor_back - 200.0)
+	_world.call("crows", key_x)
 	_voice.stream = ROAR
 	_voice.pitch_scale = 0.55
 	_voice.play()
