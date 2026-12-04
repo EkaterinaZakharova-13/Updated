@@ -82,7 +82,7 @@ func _build_vigil() -> void:
 	_hint(Vector2(5900, 400), "The Shade moves only while you stand still.")
 	_shade(Vector2(5760, floor_middle), 5660.0, 6520.0)
 	_hint(Vector2(6080, 330), "The moss lifts only those who rest.")
-	_lift(6080.0)
+	_lift(6080.0, "step_1.png")
 	_ledge(6130.0, 6430.0, 360.0)
 	# It goes on into room 2, and no further than its plate there (so it never gets stuck
 	# against the crate waiting there).
@@ -116,7 +116,7 @@ func _build_long_sleep() -> void:
 	_reliquary(Vector2(7880, floor_middle), 1100.0)
 	_hint(Vector2(7890, 330), "Neither haste nor rest.\nOne orb, three needs.")
 	_shade(Vector2(8010, floor_middle), 7760.0, 8880.0)
-	_lift(8150.0)
+	_lift(8150.0, "step_3.png")
 	_ledge(8200.0, 8420.0, 360.0)
 	_crate(Vector2(8320, 330))
 	_slammer(Vector2(8295, 168), 1100.0, 0.8, 0.9, 15.0)
@@ -162,13 +162,15 @@ func _shade(at: Vector2, from_x: float, to_x: float) -> void:
 	add_child(shade)
 
 
-func _lift(x: float) -> void:
+## `art`: which of your unused stair-step pictures it wears.
+func _lift(x: float, art: String) -> void:
 	var lift := LIFT.new()
 	lift.name = _unique("MossLift")
 	# Resting a little above the back lane floor (one jump from the front lane), rising to
 	# just above the ledges at 360.
 	lift.position = Vector2(x, floor_back - 24.0)
 	lift.set("rise_height", 112.0)
+	lift.set("art_file", art)
 	add_child(lift)
 
 
