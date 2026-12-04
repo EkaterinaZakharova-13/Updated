@@ -35,7 +35,7 @@ const ISLAND_BODY_WIDTH := 197.0
 ## Very tall (px). She is 56 tall.
 @export var man_height := 380.0
 ## She runs 220. The dead ends cost her the lead she builds up on the flat.
-@export var man_speed := 140.0
+@export var man_speed := 155.0
 ## Further behind her than this, they run faster to keep up (MyChanges/Chase/tall_man.gd).
 @export var catch_up_after := 1600.0
 ## After the key is taken they start one after the other, this much apart (s).
