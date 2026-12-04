@@ -9,7 +9,8 @@ extends Node
 ##    platform every lane shares, it is always your lane). It never changes lanes itself.
 ##    You can put the orb in from any lane, and switching lanes leaves the crate where it is.
 ##  - You only push it while you stand in its lane and the orb is inside. From any other
-##    lane, or while it is empty, you walk straight through it. It is tinted darker the
+##    lane, or while it is empty, you walk straight through it. Pushing is quick (push_speed),
+##    and about twice as quick while you dash. It is tinted darker the
 ##    further its lane is from yours, so you can see which lane it is in.
 ##  - Gravity: every frame it looks for ground under the crate and lets it fall onto it, so
 ##    it always rests on something. A crate that falls into the water or off the world
@@ -20,13 +21,31 @@ extends Node
 @export var gravity := 1800.0
 ## A crate that falls this far below where it started goes back to its start.
 @export var lost_depth := 900.0
+## How fast you push a crate (px/s; you walk at 220).
+@export var push_speed := 170.0
+## How fast you push it while you dash.
+@export var dash_push_speed := 360.0
+## How quickly it gets up to speed and stops again (px/s per second).
+@export var push_acceleration := 650.0
+@export var push_stop := 1400.0
 ## A crate sunk less than this into the floor is lifted out to sit on top of it (px).
 @export var max_step_up := 12.0
+## Crates moved away from the edge of their platform: crate name -> new x.
+@export var crate_x := {
+	"OrbCrate3": 1470.0,
+	"OrbCrate4": 4391.0,
+	"OrbCrate5": 4885.0,
+}
+
+## Crates of the level that are taken out (they had no use). OrbCrate2: the box between the
+## three box slammers.
+@export var removed_crates: PackedStringArray = ["OrbCrate2"]
 
 const ALL_LANES := 7
 const DEPTH_Z_STRIDE := 1024
 const LANE_HEIGHT := 32.0
 const CRATE_HALF_HEIGHT := 16.0
+const PLAYER_HALF_WIDTH := 15.0  # her box is 15 px wide, drawn at 2x
 
 var _player: Node2D
 var _crates: Array[RigidBody2D] = []
@@ -36,6 +55,9 @@ var _crate_lanes := {}
 
 
 func _ready() -> void:
+	for node in get_tree().get_nodes_in_group("OrbCrates"):
+		if removed_crates.has(String(node.name)) and node.get_parent().name == "Main":
+			node.queue_free()
 	# Let the level and MyChanges/Platforms finish moving things into place first.
 	for i in 3:
 		await get_tree().physics_frame
@@ -47,8 +69,18 @@ func _ready() -> void:
 		crate.set("follow_player_layers", false)
 		crate.set("match_player_layer_on_interact", false)
 		crate.set("interact_from_any_layer", true)
+		# Smooth pushing: the crate keeps going between the frames you touch it, instead of
+		# braking every time the contact flickers (that made pushing very slow).
+		crate.set("smooth_push", true)
+		crate.set("smooth_push_acceleration", push_acceleration)
+		crate.set("smooth_glide_deceleration", push_stop)
+		crate.set("push_contact_grace_period", 0.06)
+		crate.linear_damp = 0.0
 		crate.collision_layer = ALL_LANES
 		crate.collision_mask = ALL_LANES
+		if crate_x.has(String(crate.name)) and crate.get_parent() == get_node_or_null("../Main"):
+			crate.global_position.x = float(crate_x[String(crate.name)])
+			PhysicsServer2D.body_set_state(crate.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, crate.global_transform)
 		_crates.append(crate)
 		_starts[crate] = crate.global_position
 		_fall_speed[crate] = 0.0
@@ -59,6 +91,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var lane := int(_player.get("current_mask")) if is_instance_valid(_player) else 2
+	var dashing := is_instance_valid(_player) and float(_player.get("dash_duration_remaining")) > 0.0
 	for crate in _crates:
 		if not is_instance_valid(crate):
 			continue
@@ -70,8 +103,14 @@ func _physics_process(delta: float) -> void:
 			_crate_lanes[crate] = _lane_of(crate, lane)
 		var home: int = _crate_lanes[crate]
 		crate.set("current_layer", home)
+		crate.set("max_push_speed", dash_push_speed if dashing else push_speed)
 		crate.z_index = clampi(home * DEPTH_Z_STRIDE + roundi(crate.global_position.y + 16.0), -4096, 4096)
-		_set_solid_for_player(crate, crate.get("placed_orb") != null and lane == home)
+		var solid: bool = crate.get("placed_orb") != null and lane == home
+		var push_direction := _push_direction(crate) if solid else 0.0
+		# While you lean into it, it moves with you (see _push), so it must not also bump you.
+		_set_solid_for_player(crate, solid and push_direction == 0.0)
+		if push_direction != 0.0:
+			_push(crate, push_direction, dash_push_speed if dashing else push_speed, delta)
 		# Fall onto whatever is below.
 		var speed: float = _fall_speed[crate] + gravity * delta
 		var step := speed * delta
@@ -88,6 +127,67 @@ func _physics_process(delta: float) -> void:
 		var start: Vector2 = _starts[crate]
 		if crate.global_position.y > start.y + lost_depth:
 			_reset(crate, start)
+
+
+## Pushing: while you lean into a crate (touching it, holding the direction toward it, on the
+## ground, feet level with its bottom) it moves along with you, right against your hands, at
+## up to `push_speed`. You slow down to its speed, and if something blocks it, it stops you
+## too. (The game's own push is a physics bump on the frames you touch it, so the crate
+## jumped ahead and you had to catch up again, as if you kicked it.)
+func _push_direction(crate: RigidBody2D) -> float:
+	var body := _player as CharacterBody2D
+	if body == null or not body.is_on_floor():
+		return 0.0
+	var direction := signf(Input.get_axis("left", "right"))
+	var offset := crate.global_position.x - body.global_position.x
+	if direction == 0.0 or signf(offset) != direction:
+		return 0.0
+	# Touching (or a little into it, while it moves with you).
+	if absf(offset) > CRATE_HALF_HEIGHT + PLAYER_HALF_WIDTH + 3.0:
+		return 0.0
+	var crate_bottom := crate.global_position.y + CRATE_HALF_HEIGHT
+	if absf(crate_bottom - body.global_position.y) > 10.0:
+		return 0.0
+	return direction
+
+
+func _push(crate: RigidBody2D, direction: float, max_speed: float, delta: float) -> void:
+	var body := _player as CharacterBody2D
+	var contact := CRATE_HALF_HEIGHT + PLAYER_HALF_WIDTH
+	# Where the crate should be: right in front of you, but no faster than max_speed.
+	var wanted := (body.global_position.x + direction * contact - crate.global_position.x) * direction
+	var step := clampf(wanted, 0.0, max_speed * delta)
+	step = minf(step, _free_ahead(crate, direction, step + 1.0))
+	if step > 0.0:
+		crate.global_position.x += direction * step
+		PhysicsServer2D.body_set_state(crate.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, crate.global_transform)
+	crate.linear_velocity = Vector2.ZERO
+	# You stay behind it: never inside the crate, and only as fast as it goes.
+	var limit := crate.global_position.x - direction * contact
+	if (body.global_position.x - limit) * direction > 0.0:
+		body.global_position.x = limit
+	if absf(body.velocity.x) > max_speed:
+		body.velocity.x = signf(body.velocity.x) * max_speed
+
+
+## How far the crate can slide sideways before it hits something (a wall, a gate ...).
+func _free_ahead(crate: RigidBody2D, direction: float, distance: float) -> float:
+	var shape_node := crate.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape_node == null or shape_node.shape == null:
+		return distance
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape_node.shape
+	# A little higher, so the floor it stands on does not count.
+	query.transform = shape_node.global_transform.translated(Vector2(0.0, -3.0))
+	query.motion = Vector2(direction * distance, 0.0)
+	query.collision_mask = ALL_LANES
+	query.margin = 0.05
+	var exclude := [crate.get_rid()]
+	if _player is CollisionObject2D:
+		exclude.append((_player as CollisionObject2D).get_rid())
+	query.exclude = exclude
+	var result := crate.get_world_2d().direct_space_state.cast_motion(query)
+	return result[0] * distance
 
 
 ## Which lane the crate is in, seen from the player: lanes are 32 px apart in height, so

@@ -73,12 +73,16 @@ extends Node
 	"Ground10SupportPlatform": Vector2(1530, 366),
 	# Gate orb holder platform: 50 px left so the jump from Ground9 is not too far.
 	"Ground9RightSupportPlatform": Vector2(2302, 282),
+	# Wider to the right so the crates do not start at the very edge (same left edge, so
+	# the plates and holders on them stay where they are).
+	"Ground10Left": Rect2(1409, 334, 121, 32),
+	"Ground17SupportPlatform": Rect2(4735, 65, 200, 32),
 }
 ## Platforms taken out (name of one of its original bodies).
 ##  - Ground5Support: the second stone, now part of the 1576 stone.
 ##  - Ground9RightWall, Ground17ReturnBarrier: walls that switch on later (orb in the gate
 ##    pedestal / crystal taken from the glass dome). They showed up as a tiny floating tuft.
-@export var removed_platforms: PackedStringArray = ["Ground5SupportPlatform", "Ground9RightWall", "Ground17ReturnBarrier"]
+@export var removed_platforms: PackedStringArray = ["Ground5SupportPlatform", "Ground9RightWall", "Ground17ReturnBarrier", "Ground18", "Ground14SupportPlatform2", "KeyDoor"]
 ## Things standing on a platform (crates, pressure plates, orb holders, hunters) move along
 ## when their platform moves, so nothing floats or sinks into a platform.
 @export var move_props_with_platforms := true

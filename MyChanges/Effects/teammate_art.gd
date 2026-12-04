@@ -8,9 +8,9 @@ extends Node
 @export_group("Watching trees")
 @export var darken_trees := true
 ## Multiplied onto the tree's colours (not the eyes). Lower = darker.
-@export var tree_tint := Color(0.5, 0.55, 0.68)
+@export var tree_tint := Color(0.66, 0.7, 0.84)
 ## How much the trees fade into the night mist, like the trees behind them.
-@export_range(0.0, 1.0) var tree_mist := 0.12
+@export_range(0.0, 1.0) var tree_mist := 0.06
 @export var mist_color := Color(0.16, 0.19, 0.25)
 
 @export_group("Crows")

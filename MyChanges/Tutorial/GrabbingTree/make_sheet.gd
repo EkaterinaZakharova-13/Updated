@@ -69,14 +69,14 @@ func _initialize() -> void:
 	for pose_name in POSES:
 		poses.append(_load_pose(pose_name))
 		print("pose ", pose_name, " (", Time.get_ticks_msec() - start, " ms)")
-	var frame_w := _w / 2
+	var frame_w := floori(_w / 2.0)
 	var sheet := Image.create_empty(frame_w * COLUMNS, FRAME_HEIGHT * ceili(float(FRAMES.size()) / COLUMNS), false, Image.FORMAT_RGBA8)
 	for i in FRAMES.size():
 		var f: Array = FRAMES[i]
 		var frame := _paint(poses[f[0]], poses[f[1]], f[2])
 		frame.resize(frame_w, FRAME_HEIGHT, Image.INTERPOLATE_LANCZOS)
 		sheet.blit_rect(frame, Rect2i(Vector2i.ZERO, frame.get_size()),
-				Vector2i((i % COLUMNS) * frame_w, (i / COLUMNS) * FRAME_HEIGHT))
+				Vector2i((i % COLUMNS) * frame_w, floori(float(i) / COLUMNS) * FRAME_HEIGHT))
 	sheet.save_png(DIR + "grabbing_tree_sheet.png")
 	print("saved ", sheet.get_size(), " frame ", Vector2i(frame_w, FRAME_HEIGHT), " in ", Time.get_ticks_msec() - start, " ms")
 	quit()
@@ -270,11 +270,11 @@ func _mouth(a: Dictionary, b: Dictionary, t: float) -> Dictionary:
 	var scale := float(_h) / float(CROP.size.y)
 	var fangs := []
 	for fang in FANGS:
-		var root: Vector2 = mouth[fang[0]]
+		var fang_root: Vector2 = mouth[fang[0]]
 		var dir: Vector2 = fang[1].normalized()
 		var side: Vector2 = Vector2(-dir.y, dir.x) * fang[3] * 0.5 * scale
-		var tip: Vector2 = root + dir * fang[2] * scale
-		fangs.append(PackedVector2Array([root - side - dir * 3.0, root + side - dir * 3.0, tip]))
+		var tip: Vector2 = fang_root + dir * fang[2] * scale
+		fangs.append(PackedVector2Array([fang_root - side - dir * 3.0, fang_root + side - dir * 3.0, tip]))
 	var box := Rect2(mouth[0], Vector2.ZERO)
 	for p in mouth:
 		box = box.expand(p)

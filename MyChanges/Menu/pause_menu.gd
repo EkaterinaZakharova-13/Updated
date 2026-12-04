@@ -21,12 +21,15 @@ extends CanvasLayer
 @export var title_scale := 0.72
 @export var button_scale := 0.8
 ## Lines starting with "#" are headings.
-@export_multiline var credits_text := "# A GAME BY\nLunaBorea\nneopolen\nElena-novia\nEkaterinaZakharova-13\n\n# MADE WITH\nGodot Engine"
+@export_multiline var credits_text := "# A GAME BY\nElena\nLiselle\nNikolai\nNisa\nRina\n\n# MADE WITH\nGodot Engine"
 
+const SETTINGS_SCRIPT := preload("res://MyChanges/Menu/game_settings.gd")
 const FONT_FILE := "res://MyChanges/Menu/Fonts/Cinzel.ttf"
 const FONT_NAMES := ["Optima", "Baskerville", "Segoe UI Symbol", "Times New Roman"]
 const DIM := Color(1, 1, 1, 0.62)
 const BRIGHT := Color(1, 1, 1, 1)
+## Warm light behind the title and the item you are on.
+const GLOW := Color(1.0, 0.92, 0.78)
 
 var is_open := false
 
@@ -48,6 +51,12 @@ var _hint: Label
 var _volume_slider: HSlider
 var _fullscreen_button: Button
 var _vsync_button: Button
+## Highlight of each button: {"glow": its picture or line, "dim": its alpha, "halo", "stars"}.
+var _lit := {}
+## Buttons that stay lit while focus is elsewhere (the settings tab you are in).
+var _pinned := {}
+var _star: ImageTexture
+var _halo_texture: GradientTexture2D
 
 
 func _ready() -> void:
@@ -335,19 +344,103 @@ func _label(text: String, font_size := 24, color := DIM) -> Label:
 
 
 ## Mouse over = keyboard focus, so mouse, keyboard and gamepad all look the same.
+## The item you are on lights up: brighter, a soft warm glow behind it and a little star on
+## each side.
 func _add_hover(button: Button, glow: CanvasItem) -> void:
 	button.focus_mode = Control.FOCUS_ALL
 	button.mouse_entered.connect(button.grab_focus)
-	var dim_alpha := glow.modulate.a
-	button.focus_entered.connect(func() -> void:
-		button.pivot_offset = button.size * 0.5
-		var t := create_tween().set_parallel(true)
-		t.tween_property(glow, "modulate:a", 1.0, 0.15)
-		t.tween_property(button, "scale", Vector2.ONE * 1.04, 0.15))
-	button.focus_exited.connect(func() -> void:
-		var t := create_tween().set_parallel(true)
-		t.tween_property(glow, "modulate:a", dim_alpha, 0.2)
-		t.tween_property(button, "scale", Vector2.ONE, 0.2))
+	var halo := _halo()
+	button.add_child(halo)
+	button.move_child(halo, 0)
+	var stars: Array[TextureRect] = []
+	for side in [-1, 1]:
+		var star := TextureRect.new()
+		star.texture = _star_texture()
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		star.custom_minimum_size = Vector2(16, 16)
+		star.size = Vector2(16, 16)
+		star.anchor_top = 0.5
+		star.anchor_bottom = 0.5
+		star.anchor_left = 0.0 if side < 0 else 1.0
+		star.anchor_right = star.anchor_left
+		# Text buttons (tabs) sit close together, so their stars sit closer to the text.
+		var gap := 6.0 if button.text != "" else 18.0
+		star.offset_left = -16.0 - gap if side < 0 else gap
+		star.offset_right = star.offset_left + 16.0
+		star.offset_top = -14.0
+		star.offset_bottom = 2.0
+		star.scale = Vector2.ONE * 0.5
+		star.pivot_offset = Vector2(8, 8)
+		star.modulate = Color(GLOW, 0.0)
+		button.add_child(star)
+		stars.append(star)
+	_lit[button] = {"glow": glow, "dim": glow.modulate.a, "halo": halo, "stars": stars}
+	button.focus_entered.connect(_update_lit.bind(button))
+	button.focus_exited.connect(_update_lit.bind(button))
+	button.resized.connect(func() -> void: button.pivot_offset = button.size * 0.5)
+
+
+func _update_lit(button: Button) -> void:
+	var info: Dictionary = _lit[button]
+	var on := button.has_focus() or _pinned.has(button)
+	var focused := button.has_focus()
+	button.pivot_offset = button.size * 0.5
+	var t := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	var time := 0.18 if on else 0.25
+	t.tween_property(info.glow, "modulate:a", 1.0 if on else info.dim, time)
+	t.tween_property(button, "scale", Vector2.ONE * (1.04 if focused else 1.0), time)
+	# A pinned tab you are not on glows a little less than the item you are on.
+	t.tween_property(info.halo, "modulate:a", (0.9 if focused else 0.55) if on else 0.0, time)
+	for star in info.stars:
+		t.tween_property(star, "modulate:a", (0.95 if focused else 0.55) if on else 0.0, time)
+		t.tween_property(star, "scale", Vector2.ONE * (1.0 if on else 0.5), time * 1.5)
+
+
+## A soft oval of warm light (added on top of what is behind it).
+func _halo() -> TextureRect:
+	if _halo_texture == null:
+		var gradient := Gradient.new()
+		gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		gradient.colors = PackedColorArray([Color(GLOW, 0.55), Color(GLOW, 0.18), Color(GLOW, 0.0)])
+		_halo_texture = GradientTexture2D.new()
+		_halo_texture.gradient = gradient
+		_halo_texture.fill = GradientTexture2D.FILL_RADIAL
+		_halo_texture.fill_from = Vector2(0.5, 0.5)
+		_halo_texture.fill_to = Vector2(1.0, 0.5)
+		_halo_texture.width = 256
+		_halo_texture.height = 128
+	var halo := TextureRect.new()
+	halo.texture = _halo_texture
+	halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	halo.stretch_mode = TextureRect.STRETCH_SCALE
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.anchor_left = -0.3
+	halo.anchor_right = 1.3
+	halo.anchor_top = -0.7
+	halo.anchor_bottom = 1.7
+	var additive := CanvasItemMaterial.new()
+	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	halo.material = additive
+	halo.modulate.a = 0.0
+	return halo
+
+
+## A small four-pointed star like the one in the title line.
+func _star_texture() -> ImageTexture:
+	if _star:
+		return _star
+	var size := 32
+	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var c := size * 0.5
+	for y in size:
+		for x in size:
+			var d := Vector2(absf(x + 0.5 - c), absf(y + 0.5 - c)) / c
+			# Thin rays along the axes, and a soft round core.
+			var ray := maxf(1.0 - d.x - d.y * 6.0, 1.0 - d.y - d.x * 6.0)
+			var core := 1.0 - d.length() * 3.0
+			image.set_pixel(x, y, Color(1, 1, 1, clampf(maxf(ray * 1.6, core), 0.0, 1.0)))
+	_star = ImageTexture.create_from_image(image)
+	return _star
 
 
 # ------------------------------------------------------------------ pages
@@ -362,6 +455,18 @@ func _build_main() -> Control:
 	title.custom_minimum_size = title_region.size * title_scale
 	title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	page.add_child(title)
+	# A soft light behind the title that slowly breathes.
+	var title_glow := _halo()
+	title_glow.anchor_left = -0.15
+	title_glow.anchor_right = 1.15
+	title_glow.anchor_top = -0.6
+	title_glow.anchor_bottom = 1.5
+	title.add_child(title_glow)
+	title_glow.show_behind_parent = true
+	title_glow.modulate.a = 0.6
+	var breathe := title_glow.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	breathe.tween_property(title_glow, "modulate:a", 0.9, 2.4)
+	breathe.tween_property(title_glow, "modulate:a", 0.55, 2.4)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 10)
 	page.add_child(gap)
@@ -441,6 +546,13 @@ func _select_tab(key: String) -> void:
 		_tab_pages[k].visible = k == key
 		var tab: Button = _tab_buttons[k]
 		tab.add_theme_color_override("font_color", BRIGHT if k == key else DIM)
+		# The tab you are in stays lit (glow, line and stars) while you choose things below it.
+		if k == key:
+			_pinned[tab] = true
+		else:
+			_pinned.erase(tab)
+		if _lit.has(tab):
+			_update_lit(tab)
 
 
 func _build_controls() -> Control:
@@ -504,7 +616,7 @@ func _key_button(action: String, slot: int) -> Button:
 func _refresh_keys() -> void:
 	for id in _key_buttons:
 		var button: Button = _key_buttons[id]
-		button.text = GameSettings.key_name(GameSettings.get_key(id[0], id[1]))
+		button.text = SETTINGS_SCRIPT.key_name(GameSettings.get_key(id[0], id[1]))
 
 
 func _capture_key(event: InputEvent) -> void:

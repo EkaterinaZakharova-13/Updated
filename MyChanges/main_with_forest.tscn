@@ -12,6 +12,16 @@
 [ext_resource type="Script" uid="uid://ciwo2jdpmx8j7" path="res://MyChanges/Sound/sound.gd" id="10_sound"]
 [ext_resource type="Script" path="res://MyChanges/Crates/crates.gd" id="11_crates"]
 [ext_resource type="Script" path="res://MyChanges/Respawn/respawn.gd" id="12_respawn"]
+[ext_resource type="Script" path="res://MyChanges/Sloth/sloth_hollow.gd" id="13_sloth"]
+[ext_resource type="Script" path="res://MyChanges/Slammers/slammer_ground.gd" id="14_slammers"]
+[ext_resource type="Script" path="res://MyChanges/Orb/orb_dismiss.gd" id="15_orb"]
+[ext_resource type="Script" path="res://MyChanges/Effects/darkness.gd" id="16_darkness"]
+[ext_resource type="Script" path="res://MyChanges/Effects/watching_forest.gd" id="17_forest"]
+[ext_resource type="Script" path="res://MyChanges/Autoplay/autoplay.gd" id="18_autoplay"]
+[ext_resource type="Script" path="res://MyChanges/Deer/deer_spot.gd" id="19_deer"]
+[ext_resource type="Script" path="res://MyChanges/Slammers/extra_slammers.gd" id="20_extra_slammers"]
+[ext_resource type="Script" path="res://MyChanges/ArmTree/arm_tree_spot.gd" id="21_arm_tree"]
+[ext_resource type="Script" path="res://MyChanges/OrbDoor/orb_door.gd" id="22_orb_door"]
 
 [node name="MainWithForest" type="Node" unique_id=1958025903]
 
@@ -19,8 +29,35 @@
 
 [node name="Main" parent="." unique_id=1172512855 instance=ExtResource("1_main")]
 
+[node name="SlothHollow" type="Node2D" parent="."]
+script = ExtResource("13_sloth")
+
 [node name="Platforms" type="Node" parent="." unique_id=585179578]
 script = ExtResource("7_platforms")
+
+[node name="ExtraSlammers" type="Node" parent="."]
+script = ExtResource("20_extra_slammers")
+
+[node name="SlammerGround" type="Node" parent="."]
+script = ExtResource("14_slammers")
+
+[node name="OrbDismiss" type="Node" parent="."]
+script = ExtResource("15_orb")
+
+[node name="WatchingForest" type="Node" parent="."]
+script = ExtResource("17_forest")
+
+[node name="DeerSpot" type="Node" parent="."]
+script = ExtResource("19_deer")
+
+[node name="ArmTreeSpot" type="Node" parent="."]
+script = ExtResource("21_arm_tree")
+
+[node name="OrbDoor" type="Node" parent="."]
+script = ExtResource("22_orb_door")
+
+[node name="Darkness" type="CanvasLayer" parent="."]
+script = ExtResource("16_darkness")
 
 [node name="Crates" type="Node" parent="."]
 script = ExtResource("11_crates")
@@ -60,3 +97,6 @@ script = ExtResource("9_tutorial")
 
 [node name="Sound" type="Node" parent="." unique_id=1440117355]
 script = ExtResource("10_sound")
+
+[node name="Autoplay" type="CanvasLayer" parent="."]
+script = ExtResource("18_autoplay")

@@ -7,6 +7,9 @@ extends Node2D
 ## The node's origin is where the trunk meets the ground.
 ##
 ## tutorial.gd sets `rustle`, `part` and `near` every frame.
+##
+## It also talks: your recording (MyChanges/Sound/tree_voice.wav) plays on a loop from the tree.
+## It is loudest right by the tree and fades away as you walk on, until it is gone.
 
 const SHEET := "res://MyChanges/Tutorial/GrabbingTree/grabbing_tree_sheet.png"
 const COLUMNS := 3
@@ -22,6 +25,15 @@ const EYE_POS := Vector2(0.352, 0.36)
 @export var frame_time := 0.085
 @export var eye_color := Color(1.0, 0.72, 0.38)
 
+@export_group("Voice")
+@export_file("*.wav", "*.ogg", "*.mp3") var voice_file := "res://MyChanges/Sound/tree_voice.wav"
+## How loud the voice is right by the tree.
+@export_range(-60.0, 6.0, 0.5) var voice_db := -6.0
+## Full volume while you are this close to the tree (px).
+@export var voice_full_distance := 200.0
+## Silent from this far away (px).
+@export var voice_silent_distance := 1100.0
+
 ## 0..1: you are pushing into it.
 var rustle := 0.0
 ## 0..1: you are dashing through it.
@@ -36,6 +48,8 @@ var _time := 0.0
 ## Position in the back-and-forth loop: frames 0..8 then 7..1.
 var _step := 0
 var _wait := 0.0
+var _voice: AudioStreamPlayer2D
+var _player: Node2D
 
 
 func _ready() -> void:
@@ -65,9 +79,9 @@ func _ready() -> void:
 	texture.width = 64
 	texture.height = 64
 	_glow.texture = texture
-	var material := CanvasItemMaterial.new()
-	material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_glow.material = material
+	var glow_material := CanvasItemMaterial.new()
+	glow_material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_glow.material = glow_material
 	_glow.scale = Vector2(1.6, 1.1)
 	_glow.position = _sprite.position + EYE_POS * frame_size
 	_body.add_child(_glow)
@@ -78,6 +92,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_animate(delta)
+	_update_voice()
 	# Sway from the roots, a slow breath, a shake when pushed, and a flinch when dashed through.
 	var sway := sin(_time * 0.8) * 0.02 + sin(_time * 1.9 + 1.3) * 0.006
 	var shake := sin(_time * 40.0) * rustle * 0.025
@@ -118,3 +133,32 @@ func _current_frame() -> int:
 
 func _show_frame() -> void:
 	_sprite.frame = _current_frame()
+
+
+## The tree's voice: loud beside it, quieter as you walk away, then nothing.
+func _update_voice() -> void:
+	if _voice == null:
+		if not ResourceLoader.exists(voice_file):
+			return
+		_voice = AudioStreamPlayer2D.new()
+		_voice.stream = load(voice_file)
+		# Panned around the tree, but the fading with distance is done here.
+		_voice.max_distance = 100000.0
+		_voice.attenuation = 1.0
+		_voice.bus = "Ambience" if AudioServer.get_bus_index("Ambience") != -1 else "Master"
+		_voice.finished.connect(_voice.play)  # it never stops talking
+		add_child(_voice)
+		_voice.position = Vector2(0.0, -height * 0.6)
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("Player") as Node2D
+		if _player == null:
+			return
+	var distance := absf(_player.global_position.x - global_position.x)
+	var loudness := 1.0 - smoothstep(voice_full_distance, voice_silent_distance, distance)
+	if loudness <= 0.001:
+		_voice.stream_paused = true
+		return
+	_voice.volume_db = voice_db + linear_to_db(loudness)
+	_voice.stream_paused = false  # back where it stopped
+	if not _voice.playing:
+		_voice.play()

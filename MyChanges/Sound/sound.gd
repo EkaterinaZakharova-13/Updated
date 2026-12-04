@@ -43,6 +43,14 @@ extends Node
 ## Chance (0..1) that a second whisper answers from the other side.
 @export_range(0.0, 1.0, 0.05) var whisper_answer_chance := 0.0
 
+@export_group("Background whisper")
+## Your whisper (background_whisper.wav): faint, far off, drifting slowly around you.
+@export_range(-60.0, 6.0, 0.5) var background_whisper_db := -21.0
+## It comes every [shortest, longest] seconds after it last ended.
+@export var background_whisper_every := Vector2(20.0, 45.0)
+## How far away (px) it is: [nearest, farthest].
+@export var background_whisper_distance := Vector2(350.0, 650.0)
+
 @export_group("Creepy forest")
 ## A creepy sound every [shortest, longest] seconds, from a random side.
 @export var creepy_every := Vector2(10.0, 25.0)
@@ -109,6 +117,8 @@ var _answer_timer := -1.0
 var _last_side := 1.0
 ## Each whisper drifts around you while it plays: [voice, start offset, end offset].
 var _drifts: Array = []
+var _bg_whisper: AudioStreamPlayer2D
+var _bg_whisper_timer := 0.0
 
 
 func _ready() -> void:
@@ -165,6 +175,13 @@ func _ready() -> void:
 	_answer_voice = _whisper_voice.duplicate() as AudioStreamPlayer2D
 	add_child(_answer_voice)
 	_whisper_timer = randf_range(12.0, 25.0)  # the first voice comes fairly soon
+	if ResourceLoader.exists(DIR + "background_whisper.wav"):
+		_bg_whisper = _whisper_voice.duplicate() as AudioStreamPlayer2D
+		_bg_whisper.stream = load(DIR + "background_whisper.wav")
+		_bg_whisper.max_distance = 4000.0
+		_bg_whisper.attenuation = 0.5
+		add_child(_bg_whisper)
+		_bg_whisper_timer = randf_range(6.0, 14.0)  # the first one comes soon
 	for sound in ["dash", "orb_summon", "orb_dismiss", "orb_place", "orb_recall", "crow_caw"]:
 		var p := _player_node("SFX", dash_db if sound == "dash" else orb_db)
 		p.stream = _crow_stream() if sound == "crow_caw" else load(DIR + sound + ".wav")
@@ -194,6 +211,7 @@ func _process(delta: float) -> void:
 	_crow_sounds(delta)
 	_creepy_sounds(delta)
 	_whisper_sounds(delta)
+	_background_whisper(delta)
 
 
 ## Now and then something creaks, snaps, whispers or tolls somewhere to the side of you.
@@ -241,6 +259,34 @@ func _whisper(voice: AudioStreamPlayer2D, side: float, extra_db: float) -> void:
 	_drifts.append([voice, start, end, 0.0])
 	voice.global_position = _player.global_position + start
 	voice.play()
+
+
+## Your whisper, faint and far away in the background: it starts on one side of you and slowly
+## drifts around behind you. It waits while one of the voices is speaking, so they never overlap.
+func _background_whisper(delta: float) -> void:
+	if _bg_whisper == null:
+		return
+	if _whispers.is_empty():
+		_update_drifts(delta)  # (otherwise _whisper_sounds already moves it)
+	if _bg_whisper.playing:
+		return
+	_bg_whisper_timer -= delta
+	if _bg_whisper_timer > 0.0:
+		return
+	if _whisper_voice.playing or _answer_voice.playing:
+		_bg_whisper_timer = 2.0
+		return
+	var side := -1.0 if randf() < 0.5 else 1.0
+	var far := randf_range(background_whisper_distance.x, background_whisper_distance.y)
+	var start := Vector2(side * far, randf_range(-160.0, -40.0))
+	var end := Vector2(-side * far * randf_range(0.4, 0.9), randf_range(-200.0, -80.0))
+	_bg_whisper.pitch_scale = randf_range(0.92, 1.03)
+	_bg_whisper.volume_db = background_whisper_db + randf_range(-2.0, 1.0)
+	_drifts = _drifts.filter(func(d): return d[0] != _bg_whisper)
+	_drifts.append([_bg_whisper, start, end, 0.0])
+	_bg_whisper.global_position = _player.global_position + start
+	_bg_whisper.play()
+	_bg_whisper_timer = randf_range(background_whisper_every.x, background_whisper_every.y)
 
 
 func _update_drifts(delta: float) -> void:
@@ -433,11 +479,11 @@ func _call_from_behind(side: float) -> void:
 
 
 ## All files called name1.wav, name2.wav ... (name = "footstep_" etc.).
-func _numbered(name: String) -> Array[AudioStream]:
+func _numbered(prefix: String) -> Array[AudioStream]:
 	var list: Array[AudioStream] = []
 	for n in range(1, 30):
-		if ResourceLoader.exists(DIR + "%s%d.wav" % [name, n]):
-			list.append(load(DIR + "%s%d.wav" % [name, n]))
+		if ResourceLoader.exists(DIR + "%s%d.wav" % [prefix, n]):
+			list.append(load(DIR + "%s%d.wav" % [prefix, n]))
 	return list
 
 
@@ -452,6 +498,17 @@ func _on_screen(point: Vector2, margin: float) -> bool:
 
 
 # ------------------------------------------------------------------ helpers
+
+## When the level closes (quitting, or reloading after you die), stop every sound of the level
+## that is still playing (the ambience loops above all) and let go of it. Otherwise Godot
+## reports the sounds as leaked at exit. Sounds outside the level (menus) are not touched.
+func _exit_tree() -> void:
+	var level := get_parent() if get_parent() else self
+	for node in level.find_children("*", "", true, false):
+		if node is AudioStreamPlayer or node is AudioStreamPlayer2D or node is AudioStreamPlayer3D:
+			node.stop()
+			node.set("stream", null)
+
 
 func _make_bus(bus_name: String) -> void:
 	if AudioServer.get_bus_index(bus_name) != -1:
