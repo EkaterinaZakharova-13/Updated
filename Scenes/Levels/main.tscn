@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Entities/glass_dome.tscn" id="10_glass_dome"]
 [ext_resource type="PackedScene" uid="uid://crxj5o7w53va1" path="res://Scenes/Entities/key_door.tscn" id="11_key_door"]
 [ext_resource type="PackedScene" path="res://Scenes/Entities/orb_door.tscn" id="12_orb_door"]
+[ext_resource type="PackedScene" uid="uid://bmliodl0m8t8l" path="res://Scenes/Entities/tree_animation_block.tscn" id="13_tree_animation_block"]
 [ext_resource type="Shader" uid="uid://cqcgmn4t8a2m1" path="res://Assets/Objects/WatchingTree/tree_blend.gdshader" id="codex_bg_ext_1"]
 [ext_resource type="Texture2D" uid="uid://ogrcjstim8et" path="res://Assets/Objects/WatchingTree/tree8.png" id="codex_bg_ext_2"]
 [ext_resource type="PackedScene" path="res://Scenes/Entities/watching_tree.tscn" id="codex_bg_ext_3"]
@@ -48,16 +49,13 @@ size = Vector2(143.36, 32)
 [sub_resource type="RectangleShape2D" id="Ground13And14FlatTopShape"]
 size = Vector2(4, 1.4367816)
 
-[sub_resource type="RectangleShape2D" id="Ground17ReturnBarrierShape"]
-size = Vector2(20, 220)
-
 [sub_resource type="RectangleShape2D" id="OrbCrate4BridgeDeckShape"]
 size = Vector2(490.2, 1)
 
 [sub_resource type="RectangleShape2D" id="FallResetShape"]
 size = Vector2(1800, 32)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_d3pra"]
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rrvv5"]
 shader = ExtResource("codex_bg_ext_1")
 shader_parameter/next_frame = ExtResource("codex_bg_ext_2")
 shader_parameter/frame_blend = 0.0
@@ -107,7 +105,7 @@ scale = Vector2(38.34194, 6.5431304)
 color = Color(0.23546666, 0.4139393, 0.3771598, 1)
 
 [node name="Player" parent="." unique_id=456008934 instance=ExtResource("2_u872a")]
-position = Vector2(2173, 247)
+position = Vector2(4832, 19)
 
 [node name="OrbCrate" parent="." unique_id=1770349636 instance=ExtResource("3_crate")]
 position = Vector2(850, 504)
@@ -145,7 +143,7 @@ smooth_push_acceleration = 45.0
 position = Vector2(1368, 318.2)
 scale = Vector2(0.8, 0.8)
 match_player_layer_on_interact = true
-push_x_bounds = Vector2(1307.8, 1391.0)
+push_x_bounds = Vector2(1307.8, 1391)
 
 [node name="PlayerHUD" parent="." unique_id=1759663052 instance=ExtResource("4_hud")]
 
@@ -1463,24 +1461,10 @@ supporting_collision_group = &"Ground14MissingSupport"
 [node name="Ground17GlassDome" parent="LayerManager/Layer1" unique_id=403839671 instance=ExtResource("10_glass_dome")]
 position = Vector2(4765, 61.44)
 pressure_plate_path = NodePath("../Ground10LeftPressurePlate3")
-return_barrier_path = NodePath("../Ground17ReturnBarrier")
 
-[node name="Ground17ReturnBarrier" type="StaticBody2D" parent="LayerManager/Layer1" unique_id=1224024834 groups=["LayerAgnostic", "LayerCollider"]]
-visible = false
-position = Vector2(4895.4, -48.6)
-collision_layer = 7
-collision_mask = 7
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="LayerManager/Layer1/Ground17ReturnBarrier" unique_id=92762004]
-shape = SubResource("Ground17ReturnBarrierShape")
-disabled = true
-
-[node name="WallVisual" type="ColorRect" parent="LayerManager/Layer1/Ground17ReturnBarrier" unique_id=799708108]
-offset_left = -10.0
-offset_top = -110.0
-offset_right = 10.0
-offset_bottom = 110.0
-color = Color(0.055, 0.035, 0.045, 1)
+[node name="Ground17TreeAnimationBlock" parent="LayerManager/Layer1" unique_id=334837999 instance=ExtResource("13_tree_animation_block")]
+position = Vector2(4895, 65)
+key_source_path = NodePath("../Ground17GlassDome")
 
 [node name="Ground10LeftPressurePlate3" parent="LayerManager/Layer1" unique_id=517346894 instance=ExtResource("8_pressure_plate")]
 position = Vector2(4836, 61)
@@ -2020,7 +2004,7 @@ position = Vector2(1399, 189)
 flight_speed = 154.0
 
 [node name="WatchingTree" parent="." unique_id=960954324 instance=ExtResource("codex_bg_ext_3")]
-material = SubResource("ShaderMaterial_d3pra")
+material = SubResource("ShaderMaterial_rrvv5")
 position = Vector2(591.00006, 348)
 scale = Vector2(0.46000245, 0.42)
 

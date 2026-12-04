@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://bmliodl0m8t8l"]
+
+[ext_resource type="Script" uid="uid://bo0cy67g2u2o4" path="res://Scripts/tree_animation_block.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://b52hclr4j37l" path="res://Assets/Tree_Animation/fotograma0000.png" id="2_frame_0000"]
+
+[sub_resource type="RectangleShape2D" id="TreeBlockCollision"]
+size = Vector2(20, 189)
+
+[node name="TreeAnimationBlock" type="AnimatableBody2D" unique_id=2099987274 groups=["LayerAgnostic", "LayerCollider"]]
+collision_layer = 7
+collision_mask = 7
+script = ExtResource("1_script")
+
+[node name="TreeVisual" type="Sprite2D" parent="." unique_id=655276579]
+position = Vector2(0, -110)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("2_frame_0000")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=746717972]
+position = Vector2(0, -125.5)
+shape = SubResource("TreeBlockCollision")
+disabled = true

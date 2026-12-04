@@ -24,7 +24,7 @@ func _ready() -> void:
 		var barrier_shape := _return_barrier.get_node_or_null("CollisionShape2D") as CollisionShape2D
 		if barrier_shape != null:
 			barrier_shape.disabled = true
-	else:
+	elif not return_barrier_path.is_empty():
 		push_warning("Ground17 return barrier was not found: %s" % return_barrier_path)
 	var plate := get_node_or_null(pressure_plate_path)
 	if plate == null:
