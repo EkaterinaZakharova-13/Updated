@@ -4,14 +4,14 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_block_tree"]
 resource_local_to_scene = true
-size = Vector2(43, 196)
+size = Vector2(43, 153)
 
 [node name="BlockTree" type="StaticBody2D" unique_id=31533800 groups=["LayerAgnostic", "LayerCollider"]]
 collision_layer = 7
 collision_mask = 0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=158399195]
-position = Vector2(3.5, -98)
+position = Vector2(3.5, -119.5)
 shape = SubResource("RectangleShape2D_block_tree")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1621063388]
