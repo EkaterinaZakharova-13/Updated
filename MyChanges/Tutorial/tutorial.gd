@@ -50,6 +50,10 @@ const FONT_MARCELLUS := "res://Assets/UI/Fonts/Marcellus-Regular.ttf"
 const HOLDER_SCENE := preload("res://Scenes/Entities/orb_platform.tscn")
 const GRABBING_TREE := preload("res://MyChanges/Tutorial/GrabbingTree/grabbing_tree.gd")
 const GATE_WIDTH := 70.0
+## What you have learned (MyChanges/Hints): kept through deaths, so nothing is taught twice.
+const LEARNED := preload("res://MyChanges/Hints/learned.gd")
+const STEP_IDS := ["walk", "jump", "dash", "call_orb", "give_orb", "recall_orb", "lanes",
+		"crate_orb", "crate_lane", "crate_push", "holder"]
 
 var _player: Node2D
 var _orb: Node2D
@@ -133,6 +137,10 @@ func _update_checkpoint() -> void:
 
 ## Marks steps as done when you have done them.
 func _check_done() -> void:
+	# Learned before (also before a death and reload): not taught again.
+	for id in STEP_IDS:
+		if LEARNED.knows(id):
+			_done[id] = true
 	var px := _player.global_position.x
 	if absf(px - start_x) > 140.0:
 		_done["walk"] = true
@@ -157,6 +165,11 @@ func _check_done() -> void:
 			_done["crate_push"] = true
 	if is_instance_valid(_holder) and _holder.get("placed_orb") != null:
 		_done["holder"] = true
+	for id in _done:
+		LEARNED.learn(id)
+	# Giving the orb to the shrine is the same as giving it to a holder.
+	if _done.has("give_orb"):
+		LEARNED.learn("holder")
 
 
 ## The first step that is not done and fits where you are: [id, title, text].
@@ -177,6 +190,7 @@ func _current_step() -> Array:
 		["crate_orb", "the box", "[orb_platform]   put your orb in the box  -  the water will answer", _near(_crate, 300.0)],
 		["crate_lane", "the box", "[further]  [closer]   step into the box's lane  -  only there can you move it",
 				_near(_crate, 300.0) and _done.has("crate_orb") and not _done.has("crate_push")
+				and not _done.has("lanes")
 				and int(_player.get("current_mask")) != int(_crate.get("current_layer"))],
 		["crate_push", "the box", "walk into the box to push it",
 				_near(_crate, 300.0) and _done.has("crate_orb")],

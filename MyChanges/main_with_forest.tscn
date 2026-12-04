@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://MyChanges/ArmTree/arm_tree_spot.gd" id="21_arm_tree"]
 [ext_resource type="Script" path="res://MyChanges/OrbDoor/orb_door.gd" id="22_orb_door"]
 [ext_resource type="Script" path="res://MyChanges/Sanity/low_sanity.gd" id="25_low_sanity"]
+[ext_resource type="Script" path="res://MyChanges/Hints/hints.gd" id="26_hints"]
 
 [node name="MainWithForest" type="Node" unique_id=1958025903]
 
@@ -102,6 +103,9 @@ script = ExtResource("8_teammate_art")
 
 [node name="Tutorial" type="Node2D" parent="." unique_id=1438647361]
 script = ExtResource("9_tutorial")
+
+[node name="Hints" type="Node" parent="."]
+script = ExtResource("26_hints")
 
 [node name="Sound" type="Node" parent="." unique_id=1440117355]
 script = ExtResource("10_sound")
