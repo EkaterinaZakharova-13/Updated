@@ -14,6 +14,10 @@ extends Node
 
 ## Falling below this height counts as falling out of the level (the old zone is at ~915).
 @export var fall_limit_y := 1100.0
+## Falling into the water: as soon as you are this far down (your feet, world y) you are in
+## the water. Everything freezes right there, with the camera on you, and the GAME OVER
+## screen follows. The lowest floor is at 552, so this is only reached in the water.
+@export var water_death_y := 585.0
 ## Checkpoints: walk past one of these x positions and you respawn there from then on.
 ##  1000: before the first water (the tutorial's checkpoint)
 ##  2880: past the escape gate (and its island), before the box slammers
@@ -68,7 +72,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if _dying or _restarting or not is_instance_valid(_player):
 		return
-	var fell := _player.global_position.y > fall_limit_y
+	var fell := _player.global_position.y > minf(water_death_y, fall_limit_y)
 	# Health reaching zero: the HUD shows its death screen itself and then calls
 	# restart_level(). Only without such a HUD do we restart here.
 	var dead := is_instance_valid(_hud) and float(_hud.get("health")) <= 0.0 \
@@ -89,6 +93,11 @@ func _die() -> void:
 	if _dying:
 		return
 	_dying = true
+	# The picture freezes centred on you (no camera lag behind a fast fall).
+	var camera := _player.get_node_or_null("Camera2D") as Camera2D if is_instance_valid(_player) else null
+	if camera:
+		camera.reset_smoothing()
+		camera.force_update_scroll()
 	if is_instance_valid(_hud) and _hud.has_method("_show_death_screen"):
 		_hud.call("_show_death_screen")
 	else:
