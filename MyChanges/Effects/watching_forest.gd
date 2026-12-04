@@ -10,24 +10,31 @@ extends Node
 ## Trees only stand where there is ground under them: never over pits or over the water.
 
 const TREE_SCENE := preload("res://Scenes/Entities/watching_tree.tscn")
-const LEAVES: Array[Texture2D] = [
-	preload("res://Assets/Objects/TreeLeaves/tree_leaves1.png"),
-	preload("res://Assets/Objects/TreeLeaves/tree_leaves2.png"),
-	preload("res://Assets/Objects/TreeLeaves/tree_leaves3.png"),
-	preload("res://Assets/Objects/TreeLeaves/tree_leaves4.png"),
+const DARK_TREE_SHADER := preload("res://MyChanges/Effects/watching_tree_dark.gdshader")
+const TREE_MASK := preload("res://MyChanges/Effects/watching_tree_mask.png")
+## The two clumps of the team's leaves (Assets/Objects/TreeLeaves), each cut out on its own by
+## Tools/make_leaf_clumps.gd (straight rectangles gave the canopies a flat side): 4 sway frames each.
+const CLUMP_FRAMES := [
+	[preload("res://MyChanges/Effects/Leaves/clump_0_0.png"), preload("res://MyChanges/Effects/Leaves/clump_0_1.png"),
+		preload("res://MyChanges/Effects/Leaves/clump_0_2.png"), preload("res://MyChanges/Effects/Leaves/clump_0_3.png")],
+	[preload("res://MyChanges/Effects/Leaves/clump_1_0.png"), preload("res://MyChanges/Effects/Leaves/clump_1_1.png"),
+		preload("res://MyChanges/Effects/Leaves/clump_1_2.png"), preload("res://MyChanges/Effects/Leaves/clump_1_3.png")],
 ]
 const LEAF_CYCLE := [0, 1, 2, 3, 2, 1]
 
+## The two on the right overlap, and branches reach past straight cuts, so each tree is also
+## masked to its own pixels (watching_tree_mask.png, made by Tools/make_tree_mask.gd; the boxes
+## below are from its watching_tree_mask.json). Without it they were cut off flat.
 ## The trees in the picture (1920 x 1080): the part to cut out, where the trunk stands, and how
 ## big its canopy is compared with the tree.
 const KINDS := [
-	{"rect": Rect2(40, 0, 305, 1080), "trunk": 216.0, "canopy": 1.1},   # the one with the open mouth
-	{"rect": Rect2(388, 0, 452, 1080), "trunk": 620.0, "canopy": 1.3},  # two trees grown together
-	{"rect": Rect2(1250, 0, 335, 1080), "trunk": 1400.0, "canopy": 1.1},
-	{"rect": Rect2(1585, 0, 290, 1080), "trunk": 1730.0, "canopy": 1.1},
+	{"rect": Rect2(42, 0, 299, 1080), "trunk": 216.0, "canopy": 1.1},   # the one with the open mouth
+	{"rect": Rect2(388, 0, 451, 1080), "trunk": 620.0, "canopy": 1.3},  # two trees grown together
+	{"rect": Rect2(1253, 0, 378, 1080), "trunk": 1400.0, "canopy": 1.1},
+	{"rect": Rect2(1555, 0, 317, 1080), "trunk": 1730.0, "canopy": 1.1},
 ]
-## The two clumps of leaves in the leaves picture.
-const CLUMPS := [Rect2(170, 100, 870, 500), Rect2(1010, 100, 740, 500)]
+## Where the two clumps are in the leaves picture (Leaves/clumps.json).
+const CLUMPS := [Rect2(178, 121, 833, 460), Rect2(999, 126, 745, 459)]
 const PICTURE_CENTER := Vector2(960, 540)
 const TRUNK_BOTTOM := 901.0       # where the trunks end in the picture
 const CLUMP_BOTTOM := 575.0       # where the leaves end in the leaves picture
@@ -144,6 +151,7 @@ func _ready() -> void:
 		if material:
 			var depth := inverse_lerp(scale_max, scale_min, float(entry.size))
 			material.set_shader_parameter("mist", lerpf(0.04, 0.3, depth))
+			_mask(entry.tree, entry.kind)
 
 
 func _plant(holder: Node2D, plan: Dictionary) -> Sprite2D:
@@ -164,7 +172,8 @@ func _plant(holder: Node2D, plan: Dictionary) -> Sprite2D:
 		trunk_offset = -trunk_offset
 	tree.position = Vector2(plan.x - trunk_offset, bottom - (TRUNK_BOTTOM - PICTURE_CENTER.y) * size)
 	holder.add_child(tree)
-	_trees.append({"tree": tree, "size": size})
+	_mask(tree, plan.kind)
+	_trees.append({"tree": tree, "size": size, "kind": plan.kind})
 	if plan.mirror:
 		# The eye frames look left-to-right; for a mirrored tree, look at a mirrored you.
 		var target := Node2D.new()
@@ -173,18 +182,28 @@ func _plant(holder: Node2D, plan: Dictionary) -> Sprite2D:
 		_mirrored.append({"tree": tree, "target": target})
 
 	var canopy := Sprite2D.new()
-	var clump: Rect2 = CLUMPS[(int(plan.x / 100.0) + int(plan.kind)) % CLUMPS.size()]
+	var clump_index := (int(plan.x / 100.0) + int(plan.kind)) % CLUMPS.size()
+	var clump: Rect2 = CLUMPS[clump_index]
 	var leaf_scale: float = size * kind.canopy
-	canopy.texture = LEAVES[0]
-	canopy.region_enabled = true
-	canopy.region_rect = clump
+	canopy.texture = CLUMP_FRAMES[clump_index][0]
 	canopy.flip_h = plan.mirror
 	canopy.scale = Vector2(leaf_scale, leaf_scale)
 	var tree_top := tree.position.y - PICTURE_CENTER.y * size
 	canopy.position = Vector2(plan.x, tree_top + 119.0 * size - (CLUMP_BOTTOM - clump.get_center().y) * leaf_scale)
 	holder.add_child(canopy)
-	_leaves.append({"sprite": canopy, "phase": plan.phase})
+	_leaves.append({"sprite": canopy, "phase": plan.phase, "clump": clump_index})
 	return canopy
+
+
+## Only this tree of the picture, nothing of its neighbours.
+func _mask(tree: Sprite2D, kind: int) -> void:
+	var material := tree.material as ShaderMaterial
+	if material == null:
+		return
+	if material.shader != DARK_TREE_SHADER:
+		material.shader = DARK_TREE_SHADER
+	material.set_shader_parameter("tree_mask", TREE_MASK)
+	material.set_shader_parameter("mask_label", float(kind + 1))
 
 
 ## Ground under this spot (and a bit to each side): not a pit, not water.
@@ -219,4 +238,4 @@ func _process(delta: float) -> void:
 	for entry in _leaves:
 		var sprite := entry.sprite as Sprite2D
 		if is_instance_valid(sprite):
-			sprite.texture = LEAVES[LEAF_CYCLE[int((_time + float(entry.phase)) * 5.0) % LEAF_CYCLE.size()]]
+			sprite.texture = CLUMP_FRAMES[entry.clump][LEAF_CYCLE[int((_time + float(entry.phase)) * 5.0) % LEAF_CYCLE.size()]]

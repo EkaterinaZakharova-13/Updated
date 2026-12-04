@@ -2,6 +2,7 @@
 //  1. body_tint darkens the tree so it sits in the night forest like the other trees,
 //     while the eyes keep their full glow.
 //  2. No "TEXTURE passed to a function" (that printed an error in the console).
+//  3. tree_mask / mask_label: show one tree of the picture alone (see below).
 // Used automatically by MyChanges/Effects/teammate_art.gd; the original file is not touched.
 shader_type canvas_item;
 
@@ -14,6 +15,10 @@ uniform vec3 body_tint : source_color = vec3(0.5, 0.55, 0.68);
 // How much the tree fades into the night mist (like the trees behind it).
 uniform vec4 mist_color : source_color = vec4(0.16, 0.19, 0.25, 1.0);
 uniform float mist : hint_range(0.0, 1.0) = 0.12;
+// MyChanges/Effects/watching_forest.gd: one tree of the picture alone. tree_mask says which tree
+// every pixel belongs to (made by Tools/make_tree_mask.gd); pixels of other trees are hidden.
+uniform sampler2D tree_mask : filter_nearest;
+uniform float mask_label = 0.0;
 
 varying vec4 vertex_tint;
 const vec2 PIXEL_SIZE = vec2(1.0 / 1920.0, 1.0 / 1080.0);
@@ -71,6 +76,7 @@ void fragment() {
 	a = shade(a, center_a, halo_a);
 	b = shade(b, center_b, halo_b);
 	float alpha = mix(a.a, b.a, frame_blend);
+	if (mask_label > 0.5 && abs(texture(tree_mask, UV).r * 255.0 / 50.0 - mask_label) > 0.5) { alpha = 0.0; }
 	vec3 premultiplied = mix(a.rgb * a.a, b.rgb * b.a, frame_blend);
 	COLOR = vec4(alpha > 0.0 ? premultiplied / alpha : vec3(0.0), alpha) * vertex_tint;
 }
