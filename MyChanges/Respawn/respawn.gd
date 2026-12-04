@@ -14,6 +14,10 @@ extends Node
 
 ## Falling below this height counts as falling out of the level (the old zone is at ~915).
 @export var fall_limit_y := 1100.0
+## The camera never shows anything below this height (world y). Falling into the water you
+## sink out of the picture instead of the camera following you down into the empty space
+## under the level. Just below what you see while standing on the lowest floor (552).
+@export var camera_bottom := 840
 ## Checkpoints: walk past one of these x positions and you respawn there from then on.
 ##  1000: before the first water (the tutorial's checkpoint)
 ##  2880: past the escape gate (and its island), before the box slammers
@@ -39,6 +43,9 @@ func _ready() -> void:
 	# Let the tutorial put you at its start first; the respawn point goes on top of that.
 	await get_tree().process_frame
 	_player = get_tree().get_first_node_in_group("Player") as Node2D
+	var camera := _player.get_node_or_null("Camera2D") as Camera2D if _player else null
+	if camera:
+		camera.limit_bottom = camera_bottom
 	for node in get_tree().root.find_children("*", "", true, false):
 		var script: Script = node.get_script()
 		if script == null:
