@@ -78,8 +78,9 @@ extends Node
 	# Orb step: 66 px to the right so it is not hidden under Ground10Left any more.
 	# It is now the step between Ground6 and Ground10Left (crate + plate).
 	"Ground10SupportPlatform": Vector2(1530, 366),
-	# Gate orb holder platform: 50 px left so the jump from Ground9 is not too far.
-	"Ground9RightSupportPlatform": Vector2(2302, 282),
+	# Gate orb holder platform: 50 px left so the jump from Ground9 is not too far, and wider to
+	# the right (139 -> 213 px) so the gate tree's roots stand on it instead of in the air.
+	"Ground9RightSupportPlatform": Rect2(2302, 282, 213, 33.5),
 	# Wider to the right so the crates do not start at the very edge (same left edge, so
 	# the plates and holders on them stay where they are).
 	"Ground10Left": Rect2(1409, 334, 121, 32),
