@@ -13,7 +13,7 @@ extends SceneTree
 const SHEET := "res://MyChanges/Sloth/Shade/shade_sheet.webp"
 const OUT := "res://MyChanges/Sloth/Shade/frames"
 ## The rows of the sheet from top to bottom, and how many figures each has.
-const ROWS := [["idle", 6], ["run", 7], ["lunge", 6]]
+const ROWS := [["idle", 6], ["run", 8], ["lunge", 6]]
 ## A connected shape with at least this many pixels is a figure; smaller ones (wisps, the tips
 ## of claws) belong to the nearest figure.
 const MIN_FIGURE_PIXELS := 1200
@@ -237,6 +237,6 @@ func _fill_eyes(frame: Image) -> void:
 				seen[p] = true
 				hole.append(p)
 				stack.append_array([p + Vector2i.RIGHT, p + Vector2i.LEFT, p + Vector2i.DOWN, p + Vector2i.UP])
-			if hole.size() <= 160:
+			if hole.size() <= 600:
 				for p in hole:
 					frame.set_pixelv(p, Color(0.95, 0.95, 0.92, 1.0))
