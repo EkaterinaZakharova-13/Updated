@@ -11,9 +11,10 @@ extends Node2D
 ##
 ## Room 1, The Vigil: ride the moss lift (stand still while the Shade comes closer), push the
 ##   crate off the ledge and onto the plate to open the gate.
-## Room 2, Two Weights: the gate needs two plates, each held down by a crate (the Shade does
-##   not count here). One orb: push a crate onto a plate, take the orb back, push the other. Behind the gate the slammers never rest,
-##   unless the orb sleeps in the reliquary.
+## Room 2, The Quick Thorns: no crate of its own. The first gate stays open a little after its
+##   crate leaves the plate: bring that crate along. On this plate (the Shade does not count) the
+##   second gate opens only for a moment: dash through (call the orb back from the other side).
+##   Behind it the slammers never rest, unless the orb sleeps in the reliquary.
 ## Room 3, The Long Sleep: the key is in a glass dome high up. Its plate is on the ground and
 ##   the crate is up on a ledge, under a slammer, reached by the moss lift, with a Shade
 ##   waiting at the bottom. Only one orb for the crate, the reliquary and the climb.
@@ -69,21 +70,18 @@ func _build_vigil() -> void:
 	_ledge(6130.0, 6430.0, 360.0)
 	_crate(Vector2(6320, 330))
 	var plate := _plate(6470.0)
-	_gate(6560.0, [plate])
+	_gate(6560.0, [plate]).set("linger", 3.0)
 
 
-# --- Room 2: Two Weights -----------------------------------------------------------------
+# --- Room 2: The Quick Thorns -------------------------------------------------------------
 
 func _build_two_weights() -> void:
 	_shade(Vector2(6990, floor_middle), 6600.0, 7160.0)
-	_crate(Vector2(6680, 470))
-	_crate(Vector2(6790, 470))
-	var plate_a := _plate(6900.0)
-	var plate_b := _plate(7040.0)
-	plate_a.set("shade_counts", false)
-	plate_b.set("shade_counts", false)
-	_hint(Vector2(6970, 390), "Two crates hold the gate open.")
-	_gate(7200.0, [plate_a, plate_b])
+	_hint(Vector2(6640, 330), "Bring the crate along.")
+	var plate := _plate(6870.0)
+	plate.set("shade_counts", false)
+	_hint(Vector2(6950, 410), "The thorns part only for a moment. Dash!")
+	_gate(7200.0, [plate]).set("open_for", 0.45)
 	_reliquary(Vector2(7290, floor_middle), 450.0)
 	_hint(Vector2(7300, 330), "The reliquary lulls the restless to sleep.")
 	for x in [7420.0, 7530.0, 7640.0]:
@@ -185,7 +183,7 @@ func _plate(x: float) -> Area2D:
 	return plate
 
 
-func _gate(x: float, plates: Array) -> void:
+func _gate(x: float, plates: Array) -> Node:
 	var gate := GATE.new()
 	gate.name = _unique("ThornGate")
 	gate.position = Vector2(x, floor_front + 4.0)
@@ -193,6 +191,7 @@ func _gate(x: float, plates: Array) -> void:
 	add_child(gate)
 	for plate in plates:
 		gate.plates.append(plate)
+	return gate
 
 
 func _reliquary(at: Vector2, radius: float) -> void:

@@ -1,17 +1,18 @@
 extends Node2D
 ## MyChanges/Sloth: a Reliquary of Slumber.
 ##
-## An orb holder in a stone column with two sleeping heads. While your orb is inside it, every
+## Your stone column (reliquary_column.png, cut by Tools/make_column.gd); the orb rests on top. While your orb is inside it, every
 ## Shade and box slammer within `sleep_radius` falls asleep: the shades melt into wisps and
 ## the slammers stay up in the air. Take the orb back (F) and they wake up again.
 ## Slumber is restful: the orb drains your sanity only half as fast in here as in a crate.
 
 const ORB_HOLDER := preload("res://Scenes/Entities/orb_platform.tscn")
-const COLUMN_TEXTURE := preload("res://Assets/Objects/horror_assets.png")
-const COLUMN_REGION := Rect2(961, 508, 891, 1734)
+const COLUMN_TEXTURE := preload("res://MyChanges/Sloth/reliquary_column.png")
+## How high above the column top the orb floats (px).
+const ORB_LIFT := 18.0
 
 @export var sleep_radius := 600.0
-@export var column_height := 120.0
+@export var column_height := 150.0
 ## Sanity given back per second while the orb sleeps here (the HUD drains 5 per second).
 @export var sanity_rest_per_second := 2.5
 
@@ -25,24 +26,26 @@ var _hud: Node
 
 func _ready() -> void:
 	add_to_group("SlothReliquaries")
-	var atlas := AtlasTexture.new()
-	atlas.atlas = COLUMN_TEXTURE
-	atlas.region = COLUMN_REGION
 	_column = Sprite2D.new()
-	_column.texture = atlas
-	_column.offset = Vector2(0.0, -COLUMN_REGION.size.y * 0.5)
-	var s := column_height / COLUMN_REGION.size.y
+	_column.texture = COLUMN_TEXTURE
+	_column.offset = Vector2(0.0, -COLUMN_TEXTURE.get_height() * 0.5)
+	var s := column_height / COLUMN_TEXTURE.get_height()
 	_column.scale = Vector2(s, s)
 	_column.position = Vector2(0.0, 4.0)
-	_column.modulate = Color(0.55, 0.58, 0.68)
+	_column.modulate = Color(0.85, 0.88, 0.95)
 	_column.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_column)
 
 	holder = ORB_HOLDER.instantiate()
 	holder.set("platform_collision_enabled", false)
 	holder.set("interact_from_any_layer", true)
-	holder.position = Vector2(0.0, -column_height + 30.0)
 	add_child(holder)
+	# Only the holder's workings: the column is its look. The orb rests on the column's top.
+	var visuals := holder.get_node_or_null("Visuals") as CanvasItem
+	if visuals:
+		visuals.visible = false
+	var anchor := holder.get_node("OrbAnchor") as Node2D
+	holder.position = Vector2(0.0, 4.0 - column_height - ORB_LIFT - anchor.position.y)
 
 	# A soft light around the column while it lulls things to sleep.
 	_halo = Sprite2D.new()
@@ -88,7 +91,7 @@ func _physics_process(delta: float) -> void:
 	_lit = move_toward(_lit, 1.0 if active else 0.0, delta * 2.0)
 	_halo.modulate.a = _lit
 	_halo.scale = Vector2.ONE * (1.3 + 0.08 * sin(Time.get_ticks_msec() / 600.0))
-	_column.modulate = Color(0.55, 0.58, 0.68).lerp(Color(0.8, 0.84, 1.0), _lit)
+	_column.modulate = Color(0.85, 0.88, 0.95).lerp(Color(1.15, 1.2, 1.4), _lit)
 	for slammer in get_tree().get_nodes_in_group("SlothSlammers"):
 		var near := absf(slammer.global_position.x - global_position.x) <= sleep_radius
 		if active and near:
