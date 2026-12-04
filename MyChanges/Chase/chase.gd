@@ -17,6 +17,7 @@ const HINT := preload("res://Scenes/UI/movement_hint.tscn")
 const BRAMBLE := preload("res://Assets/Block_tree.png")
 const ROAR := preload("res://MyChanges/Sound/creepy_groan_2.wav")
 const WHISPER := preload("res://MyChanges/Sound/creepy_whisper_2.wav")
+const EFFECTS := preload("res://MyChanges/Chase/chase_effects.gd")
 const GATE := preload("res://MyChanges/Sloth/sloth_gate.gd")
 const ISLAND := preload("res://MyChanges/Platforms/floating_island.png")
 const ISLAND_SHADER := preload("res://MyChanges/Platforms/platform.gdshader")
@@ -33,7 +34,7 @@ const ISLAND_BODY_WIDTH := 197.0
 ## Very tall (px). She is 56 tall.
 @export var man_height := 380.0
 ## She runs 220. The dead ends cost her the lead she builds up on the flat.
-@export var man_speed := 130.0
+@export var man_speed := 140.0
 ## Further behind her than this, they run faster to keep up (MyChanges/Chase/tall_man.gd).
 @export var catch_up_after := 1600.0
 ## After the key is taken they start one after the other, this much apart (s).
@@ -60,6 +61,7 @@ var _key: Node2D
 var _key_taken := false
 var _over := false
 var _voice: AudioStreamPlayer2D
+var _effects: CanvasLayer
 
 
 func _ready() -> void:
@@ -86,6 +88,9 @@ func _ready() -> void:
 	_hint(Vector2(dead_ends_x[0] - 520.0, 380), "A dead end. Climb!")
 	_hint(Vector2(dead_ends_x[4] - 700.0, 380), "Sometimes the way up goes back.")
 	_build_door()
+	_effects = EFFECTS.new()
+	_effects.name = "ChaseEffects"
+	add_child(_effects)
 	_voice = AudioStreamPlayer2D.new()
 	_voice.max_distance = 3000.0
 	add_child(_voice)
@@ -145,6 +150,8 @@ func _on_key_touched(body: Node2D) -> void:
 	var glow := _key.get_node("Glow") as Sprite2D
 	create_tween().tween_property(glow, "modulate:a", 0.0, 0.4)
 	key_collected.emit()
+	_effects.set("men", _men)
+	_effects.call("start")
 	# They all turn at once, the nearest ones first.
 	_voice.global_position = Vector2(key_x - 300.0, floor_back - 200.0)
 	_voice.stream = ROAR
@@ -153,7 +160,7 @@ func _on_key_touched(body: Node2D) -> void:
 	var order := _men.duplicate()
 	order.sort_custom(func(a, b): return a.global_position.x > b.global_position.x)
 	for i in order.size():
-		order[i].start_chase(0.35 + start_stagger * float(i))
+		order[i].start_chase(0.2 + start_stagger * float(i))
 
 
 func _on_caught() -> void:
@@ -352,6 +359,7 @@ func _build_door() -> void:
 	door_shape.position = Vector2(0.0, -30.0)
 	door.door_crossed.connect(func() -> void:
 		_over = true
+		_effects.call("stop")
 		for man in _men:
 			man.stop())
 
