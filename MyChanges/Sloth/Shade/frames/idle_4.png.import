@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://e542ahfirfg5"
-path="res://.godot/imported/prowl_6.png-2232bc479276e5662df8378e659b92b7.ctex"
+uid="uid://dhak05hwu6f4d"
+path="res://.godot/imported/idle_4.png-983585dcdc4bf2e70b132f38524f2e34.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://MyChanges/Sloth/Shade/frames/prowl_6.png"
-dest_files=["res://.godot/imported/prowl_6.png-2232bc479276e5662df8378e659b92b7.ctex"]
+source_file="res://MyChanges/Sloth/Shade/frames/idle_4.png"
+dest_files=["res://.godot/imported/idle_4.png-983585dcdc4bf2e70b132f38524f2e34.ctex"]
 
 [params]
 

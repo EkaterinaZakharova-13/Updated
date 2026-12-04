@@ -3,7 +3,8 @@ extends CharacterBody2D
 ##
 ## It only moves while you stand still. Keep moving and it freezes, breathing; stop, and it
 ## walks toward you (runs when it is far away, prowls low when it is close). Close enough while
-## you rest, it lunges at you, fast: you see its eyes flare just before. After a hit it melts
+## you rest, it lunges at you, fast: you see its eyes flare just before. Animations: idle
+## (standing, breathing), run (also when it walks or creeps, just slower) and lunge (attack). After a hit it melts
 ## into smoke and forms again a little further back. It is heavy: standing on a pressure plate
 ## it holds it down. A Reliquary of Slumber with the orb inside puts it to sleep (reliquary.gd).
 ##
@@ -48,8 +49,7 @@ enum State { STILL, WALK, PROWL, RUN, LUNGE, VANISH, REFORM, SLEEP, WAKE }
 
 ## Frames per second of each animation at its normal speed, and whether it loops.
 const ANIMS := {
-	"idle": [1.0, true], "walk": [8.0, true], "prowl": [8.5, true], "run": [13.0, true],
-	"lunge": [14.0, false],
+	"idle": [5.0, true], "run": [13.0, true], "lunge": [16.0, false],
 }
 ## The last part of each frame that cross-fades into the next one.
 const BLEND_PART := 0.4
@@ -180,10 +180,10 @@ func _physics_process(delta: float) -> void:
 			_move(_facing * _speed * delta)
 		State.LUNGE:
 			# Fast: a short leap forward with the claws out. It hurts while the claws are out.
-			var step := minf(lunge_distance - _lunge_moved, 560.0 * delta) if _frame >= 1 else 0.0
+			var step := minf(lunge_distance - _lunge_moved, 560.0 * delta) if _frame >= 2 else 0.0
 			_lunge_moved += step
 			_move(_facing * step)
-			if _frame >= 1 and not _lunge_hit:
+			if _frame >= 2 and not _lunge_hit:
 				_try_hurt_player()
 			# The claws finish their swing (and stay out a moment) before anything else.
 			if _anim_finished and _state_time > 0.32:
@@ -214,10 +214,9 @@ func _set_state(state: State) -> void:
 		State.STILL:
 			_speed = 0.0
 			_play("idle")
-		State.WALK:
-			_play("walk")
-		State.PROWL:
-			_play("prowl")
+		State.WALK, State.PROWL:
+			# The sheet has one way of moving: running, slower when it creeps.
+			_play("run")
 		State.RUN:
 			_play("run")
 			if not _voice.playing and randf() < 0.5:
@@ -303,9 +302,7 @@ func _load_frames() -> void:
 			})
 		_frames[anim] = list
 	# One scale for every frame, so it never changes size between frames.
-	_scale = height / float(_frames["walk"][0].size.y)
-	# Standing still: the first walking pose, breathing.
-	_frames["idle"] = [_frames["walk"][0]]
+	_scale = height / float(_frames["idle"][0].size.y)
 
 
 func _play(anim: String, fade := SWITCH_TIME) -> void:
@@ -331,9 +328,7 @@ func _animate(delta: float) -> void:
 	var fps: float = setting[0]
 	# The feet keep pace with how fast it really moves.
 	match _anim:
-		"walk": fps *= clampf(_speed / walk_speed, 0.35, 1.2)
-		"prowl": fps *= clampf(_speed / prowl_speed, 0.35, 1.2)
-		"run": fps *= clampf(_speed / run_speed, 0.5, 1.2)
+		"run": fps *= clampf(_speed / run_speed, 0.35, 1.2)
 	_frame_time += delta * fps
 	var count: int = _frames[_anim].size()
 	while _frame_time >= 1.0:

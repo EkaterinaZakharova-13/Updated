@@ -13,7 +13,7 @@ extends SceneTree
 const SHEET := "res://MyChanges/Sloth/Shade/shade_sheet.webp"
 const OUT := "res://MyChanges/Sloth/Shade/frames"
 ## The rows of the sheet from top to bottom, and how many figures each has.
-const ROWS := [["walk", 10], ["prowl", 8], ["run", 7], ["lunge", 3]]
+const ROWS := [["idle", 6], ["run", 7], ["lunge", 6]]
 ## A connected shape with at least this many pixels is a figure; smaller ones (wisps, the tips
 ## of claws) belong to the nearest figure.
 const MIN_FIGURE_PIXELS := 1200
@@ -75,13 +75,14 @@ func _initialize() -> void:
 			for key in pixels:
 				var p := Vector2i(key % _w, key / _w)
 				frame.set_pixelv(p - box.position, sheet.get_pixelv(p))
+			_fill_eyes(frame)
 			# The eyes are the highest bright pixels on the figure (the grin is just below them).
 			var bright: Array[Vector2] = []
 			var top := INF
 			for y in box.size.y:
 				for x in box.size.x:
 					var c := frame.get_pixel(x, y)
-					if c.a > 0.5 and c.r > 0.45 and c.g > 0.4 and c.b < c.r:
+					if c.a > 0.5 and c.r > 0.45 and c.g > 0.4 and c.b <= c.r + 0.02:
 						bright.append(Vector2(x, y))
 						top = minf(top, y)
 			var eye := Vector2.ZERO
@@ -200,3 +201,42 @@ func _figures_in(band: Vector2i) -> Array:
 			best.box = best.box.merge(bit.box)
 	figures.sort_custom(func(a, b): return Rect2(a.box).get_center().x < Rect2(b.box).get_center().x)
 	return figures
+
+
+## White eyes on a white sheet would come out see-through. Small closed holes in the top part
+## of the figure (the eyes) are filled in white again; holes elsewhere (between claws) stay open.
+func _fill_eyes(frame: Image) -> void:
+	var w := frame.get_width()
+	var h := frame.get_height()
+	var outside := {}
+	var stack: Array = []
+	for x in w:
+		stack.append(Vector2i(x, 0))
+		stack.append(Vector2i(x, h - 1))
+	for y in h:
+		stack.append(Vector2i(0, y))
+		stack.append(Vector2i(w - 1, y))
+	while not stack.is_empty():
+		var p: Vector2i = stack.pop_back()
+		if p.x < 0 or p.y < 0 or p.x >= w or p.y >= h or outside.has(p) or frame.get_pixelv(p).a >= 0.5:
+			continue
+		outside[p] = true
+		stack.append_array([p + Vector2i.RIGHT, p + Vector2i.LEFT, p + Vector2i.DOWN, p + Vector2i.UP])
+	var seen := {}
+	for y in int(h * 0.3):
+		for x in w:
+			var start := Vector2i(x, y)
+			if seen.has(start) or outside.has(start) or frame.get_pixelv(start).a >= 0.5:
+				continue
+			var hole: Array[Vector2i] = []
+			stack = [start]
+			while not stack.is_empty():
+				var p: Vector2i = stack.pop_back()
+				if p.x < 0 or p.y < 0 or p.x >= w or p.y >= h or seen.has(p) or frame.get_pixelv(p).a >= 0.5:
+					continue
+				seen[p] = true
+				hole.append(p)
+				stack.append_array([p + Vector2i.RIGHT, p + Vector2i.LEFT, p + Vector2i.DOWN, p + Vector2i.UP])
+			if hole.size() <= 160:
+				for p in hole:
+					frame.set_pixelv(p, Color(0.95, 0.95, 0.92, 1.0))
