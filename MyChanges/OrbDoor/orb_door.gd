@@ -26,7 +26,8 @@ const TREE_COUNT := 9
 ## MyChanges/Platforms); the land starts after it. x = middle of the door, y = island top.
 ## The team's gate and its three invisible blockers are moved there with it.
 @export var door_position := Vector2(2697, 520)
-## The post and the tree are drawn in front of you, so you walk through between them.
+## You walk through between them: the post on the left is drawn just behind you, the tree on
+## the right (its trunk is the right root) in front of you, so it hides you as you pass.
 @export var frame_in_front := true
 ## Tree pictures a second while the wind blows it.
 @export var wind_fps := 7.0
@@ -36,6 +37,8 @@ var _visual: Node2D
 var _door: Sprite2D
 var _doors: Array[Texture2D] = []
 var _tree: Sprite2D
+var _post: Sprite2D
+var _player: Node2D
 var _trees: Array[Texture2D] = []
 var _time := 0.0
 
@@ -70,10 +73,10 @@ func _ready() -> void:
 	var post_box: Array = tree_info.post
 	_tree = _sprite(at + (Vector2(tree_box[0], tree_box[1]) - door_corner) * canvas_scale, tree_scale)
 	_tree.texture = _trees[0]
-	var post := _sprite(at + (Vector2(post_box[0], post_box[1]) - door_corner) * canvas_scale, tree_scale)
-	post.texture = load(FRAMES + "post.png")
+	_post = _sprite(at + (Vector2(post_box[0], post_box[1]) - door_corner) * canvas_scale, tree_scale)
+	_post.texture = load(FRAMES + "post.png")
 	if frame_in_front:
-		for sprite in [_tree, post]:
+		for sprite in [_tree, _post]:
 			sprite.z_as_relative = false
 			sprite.z_index = 4000
 	_show(0.0)
@@ -109,6 +112,12 @@ func _process(delta: float) -> void:
 	_time += delta
 	var step := int(_time * wind_fps) % (TREE_COUNT * 2 - 2)
 	_tree.texture = _trees[step if step < TREE_COUNT else TREE_COUNT * 2 - 2 - step]
+	# The post stays just behind her, whichever lane she is in.
+	if frame_in_front:
+		if not is_instance_valid(_player):
+			_player = get_tree().get_first_node_in_group("Player") as Node2D
+		if _player:
+			_post.z_index = clampi(_absolute_z(_player) - 1, -4096, 4096)
 	# How far open the team's gate is: its black square shrinks from full height to nothing.
 	var progress := clampf(1.0 - _visual.scale.y, 0.0, 1.0)
 	_show(progress)
@@ -117,3 +126,15 @@ func _process(delta: float) -> void:
 func _show(progress: float) -> void:
 	var frame := clampi(roundi(progress * (COUNT - 1)), 0, COUNT - 1)
 	_door.texture = _doors[frame]
+
+
+## The z index a node is really drawn at (its own, plus its parents' where they add up).
+func _absolute_z(node: CanvasItem) -> int:
+	var z := 0
+	var item: Node = node
+	while item is CanvasItem:
+		z += (item as CanvasItem).z_index
+		if not (item as CanvasItem).z_as_relative:
+			break
+		item = item.get_parent()
+	return z
