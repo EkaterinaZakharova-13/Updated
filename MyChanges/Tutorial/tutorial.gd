@@ -56,6 +56,7 @@ var _orb: Node2D
 var _time := 0.0
 var _start_lane := 2
 var _crate_start_x := 0.0
+var _crate_start_known := false
 
 var _dash_gate: Dictionary = {}
 var _shrine_gate: Dictionary = {}
@@ -103,7 +104,7 @@ func _ready() -> void:
 	_crate = get_node_or_null(crate_path) as Node2D
 	_holder = get_node_or_null(holder_path) as Node2D
 	if _crate:
-		_crate_start_x = _crate.global_position.x
+		_remember_crate_start()
 
 
 func _process(delta: float) -> void:
@@ -152,7 +153,7 @@ func _check_done() -> void:
 	if is_instance_valid(_crate):
 		if _crate.get("placed_orb") != null:
 			_done["crate_orb"] = true
-		if absf(_crate.global_position.x - _crate_start_x) > 20.0:
+		if _crate_start_known and absf(_crate.global_position.x - _crate_start_x) > 20.0:
 			_done["crate_push"] = true
 	if is_instance_valid(_holder) and _holder.get("placed_orb") != null:
 		_done["holder"] = true
@@ -573,3 +574,13 @@ class Thorns extends Node2D:
 		draw_circle(center, 9.0 * pulse, Color(_seal_color, 0.85 * strength))
 		draw_arc(center, 24.0, time * 0.6, time * 0.6 + TAU * 0.7, 32, Color(_seal_color, 0.55 * strength), 1.5, true)
 		draw_arc(center, 36.0, -time * 0.4, -time * 0.4 + TAU * 0.45, 32, Color(_seal_color, 0.35 * strength), 1.2, true)
+
+
+## MyChanges/Crates moves the box a few frames after the level loads: remember where it
+## starts after that, or it would count as pushed already.
+func _remember_crate_start() -> void:
+	for i in 8:
+		await get_tree().physics_frame
+	if is_instance_valid(_crate):
+		_crate_start_x = _crate.global_position.x
+		_crate_start_known = true

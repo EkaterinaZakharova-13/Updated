@@ -32,6 +32,9 @@ extends Node
 @export var max_step_up := 12.0
 ## Crates moved away from the edge of their platform: crate name -> new x.
 @export var crate_x := {
+	# The first box: out of the hunter's reach (it lies at 765 and senses 190 px), so you can
+	# push it without being bitten.
+	"OrbCrate": 1000.0,
 	"OrbCrate3": 1470.0,
 	"OrbCrate4": 4391.0,
 	"OrbCrate5": 4885.0,
