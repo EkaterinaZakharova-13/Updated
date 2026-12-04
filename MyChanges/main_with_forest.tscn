@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://MyChanges/Slammers/slammer_ground.gd" id="14_slammers"]
 [ext_resource type="Script" path="res://MyChanges/Orb/orb_dismiss.gd" id="15_orb"]
 [ext_resource type="Script" path="res://MyChanges/Effects/darkness.gd" id="16_darkness"]
+[ext_resource type="Script" path="res://MyChanges/Effects/sinking.gd" id="23_sinking"]
 [ext_resource type="Script" path="res://MyChanges/Effects/watching_forest.gd" id="17_forest"]
 [ext_resource type="Script" path="res://MyChanges/Autoplay/autoplay.gd" id="18_autoplay"]
 [ext_resource type="Script" path="res://MyChanges/Deer/deer_spot.gd" id="19_deer"]
@@ -58,6 +59,9 @@ script = ExtResource("22_orb_door")
 
 [node name="Darkness" type="CanvasLayer" parent="."]
 script = ExtResource("16_darkness")
+
+[node name="Sinking" type="CanvasLayer" parent="."]
+script = ExtResource("23_sinking")
 
 [node name="Crates" type="Node" parent="."]
 script = ExtResource("11_crates")
