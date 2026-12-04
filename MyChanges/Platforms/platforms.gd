@@ -77,6 +77,9 @@ extends Node
 	# the plates and holders on them stay where they are).
 	"Ground10Left": Rect2(1409, 334, 121, 32),
 	"Ground17SupportPlatform": Rect2(4735, 65, 200, 32),
+	# The last stone before the land becomes the little island your door stands on (84 px
+	# wider, 55 px further left): ~46 px jump onto it, ~50 px jump from it onto the land.
+	"SupportPlatform2494": Rect2(2440, 521.5, 158, 31),
 }
 ## Platforms taken out (name of one of its original bodies).
 ##  - Ground5Support: the second stone, now part of the 1576 stone.

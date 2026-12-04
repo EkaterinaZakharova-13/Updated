@@ -22,6 +22,12 @@ const COUNT := 22
 const TREE_COUNT := 9
 
 @export var gate_path: NodePath = ^"../Main/LayerManager/Layer1/EscapeGate"
+## Where the door stands: on the little island before the land (MyChanges/Platforms makes
+## the stone SupportPlatform2494 into that island). x = middle of the door, y = island top.
+## The team's gate and its three invisible blockers are moved there with it.
+@export var door_position := Vector2(2534, 521.5)
+## The post and the tree are drawn in front of you, so you walk through between them.
+@export var frame_in_front := true
 ## Tree pictures a second while the wind blows it.
 @export var wind_fps := 7.0
 
@@ -38,6 +44,7 @@ func _ready() -> void:
 	_gate = get_node_or_null(gate_path) as Node2D
 	if _gate == null:
 		return
+	_move_gate()
 	_visual = _gate.get_node_or_null("GateVisual") as Node2D
 	if _visual:
 		_visual.visible = false  # the black square; the team's script still sizes it
@@ -65,7 +72,25 @@ func _ready() -> void:
 	_tree.texture = _trees[0]
 	var post := _sprite(at + (Vector2(post_box[0], post_box[1]) - door_corner) * canvas_scale, tree_scale)
 	post.texture = load(FRAMES + "post.png")
+	if frame_in_front:
+		for sprite in [_tree, post]:
+			sprite.z_as_relative = false
+			sprite.z_index = 4000
 	_show(0.0)
+
+
+## Puts the gate on the island, and its invisible blockers (one per lane) in the doorway,
+## reaching down to the island top so nobody walks under them.
+func _move_gate() -> void:
+	var dx := door_position.x - _gate.global_position.x
+	_gate.global_position = door_position
+	for node in get_tree().get_nodes_in_group("EscapeGateBlockers"):
+		var blocker := node as Node2D
+		var shape := blocker.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if shape == null or not (shape.shape is RectangleShape2D):
+			continue
+		var bottom := shape.global_position.y + (shape.shape as RectangleShape2D).size.y * absf(shape.global_scale.y) * 0.5
+		blocker.global_position += Vector2(dx, door_position.y - bottom)
 
 
 func _sprite(at: Vector2, sprite_scale: float) -> Sprite2D:
