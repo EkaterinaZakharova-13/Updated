@@ -45,3 +45,12 @@ SIL Open Font License 1.1, see `Assets/UI/Fonts/OFL-Marcellus.txt`.
 
 Cormorant Garamond (MyChanges/Menu/Fonts), SIL Open Font License 1.1, see
 `MyChanges/Menu/Fonts/OFL-CormorantGaramond.txt`.
+
+## Chase music (yours to use, you confirmed you have the rights)
+- **Chase music** (chase_music.mp3): from the YouTube video `K2PjnS7ToWg`
+  (https://www.youtube.com/watch?v=K2PjnS7ToWg). Plays through the chase; its loud part
+  (1:04-1:57) loops while the chase lasts.
+- **Chase sting** (chase_sting.mp3): from the YouTube video `vfIDFQoxqeY`
+  (https://www.youtube.com/watch?v=vfIDFQoxqeY). Plays when the men turn, and again when they
+  are right behind you.
+- TODO: add each video's title, creator and license here before sharing the game.
