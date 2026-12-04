@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Texture2D" path="res://Assets/UI/health_sanity_full.png" id="1_full"]
 [ext_resource type="Texture2D" path="res://Assets/UI/health_sanity_empty.png" id="2_empty"]
@@ -25,6 +25,14 @@ gravity = Vector3(0, 0, 0)
 scale_min = 0.04
 scale_max = 0.06
 color = Color(1, 0.92, 0.68, 1)
+
+[sub_resource type="Shader" id="Shader_sanity_flower_glow"]
+code = "shader_type canvas_item;\nuniform float strength : hint_range(0.0, 1.0) = 0.0;\nuniform vec4 glow_color : source_color = vec4(1.0, 0.94, 0.74, 1.0);\nvoid fragment() {\n\tvec4 source = texture(TEXTURE, UV) * COLOR;\tvec2 px = TEXTURE_PIXEL_SIZE * 2.0;\n\tfloat halo = 0.0;\n\thalo = max(halo, texture(TEXTURE, UV + vec2(px.x, 0.0)).a);\n\thalo = max(halo, texture(TEXTURE, UV - vec2(px.x, 0.0)).a);\n\thalo = max(halo, texture(TEXTURE, UV + vec2(0.0, px.y)).a);\n\thalo = max(halo, texture(TEXTURE, UV - vec2(0.0, px.y)).a);\n\thalo = max(halo, texture(TEXTURE, UV + px).a);\n\thalo = max(halo, texture(TEXTURE, UV - px).a);\n\thalo = max(halo, texture(TEXTURE, UV + vec2(px.x, -px.y)).a);\n\thalo = max(halo, texture(TEXTURE, UV + vec2(-px.x, px.y)).a);\n\tfloat outer_glow = max(halo - source.a, 0.0) * strength * 0.65;\n\tvec3 lit_petals = source.rgb + glow_color.rgb * source.a * strength * 0.8;\n\tvec3 rgb = mix(glow_color.rgb, lit_petals, source.a);\n\tCOLOR = vec4(rgb, max(source.a, outer_glow));\n}"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sanity_flower_glow"]
+shader = SubResource("Shader_sanity_flower_glow")
+shader_parameter/strength = 0.0
+shader_parameter/glow_color = Color(1, 0.94, 0.74, 1)
 
 [sub_resource type="Shader" id="Shader_sanity_fill"]
 code = "shader_type canvas_item;\nuniform float depletion : hint_range(0.0, 1.0) = 0.0;\nuniform vec4 red_tint : source_color = vec4(0.88, 0.10, 0.035, 1.0);\nvoid fragment() {\n\tvec4 color = texture(TEXTURE, UV) * COLOR;\n\tfloat edge = 1.0 - depletion;\n\tfloat fill_mask = smoothstep(edge - 0.004, edge + 0.004, UV.x);\n\tfloat fill_width = max(depletion, 0.0001);\n\tfloat distance_from_start = clamp((1.0 - UV.x) / fill_width, 0.0, 1.0);\n\tfloat red_amount = depletion * (1.0 - distance_from_start);\n\tcolor.rgb = mix(color.rgb, red_tint.rgb, red_amount);\n\tcolor.a *= fill_mask;\n\tCOLOR = color;\n}"
@@ -121,6 +129,7 @@ texture = SubResource("AtlasTexture_health_loss")
 material = SubResource("ShaderMaterial_health_loss")
 
 [node name="FlowerParticles" type="GPUParticles2D" parent="HUDRoot"]
+material = SubResource("ShaderMaterial_sanity_flower_glow")
 position = Vector2(605, 115)
 emitting = false
 amount = 7

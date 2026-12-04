@@ -33,6 +33,8 @@ const ANIM_BITE: StringName = &"TheHunterBite"
 @export var activation_platform_path: NodePath
 @export var activation_signal_path: NodePath
 @export var hide_when_activation_platform_recalled := false
+@export var fade_when_activation_platform_recalled := false
+@export_range(0.1, 2.0, 0.05) var activation_fade_duration := 0.7
 
 @export_group("Attack")
 @export_range(0.0, 100.0, 0.5) var bite_damage_percent := 7.0
@@ -53,6 +55,8 @@ var _is_reversing_jump := false
 var _return_timer_remaining := -1.0
 var _jump_resume_frame := 0
 var _jump_resume_progress := 0.0
+var _activation_active := false
+var _deactivation_tween: Tween
 
 func _ready() -> void:
 	_set_area_radius(detection_area, detection_radius)
@@ -85,9 +89,13 @@ func _ready() -> void:
 			push_warning("Hunter activation platform was not found: %s" % activation_platform_path)
 
 func _activate_hunter() -> void:
-	if visible:
+	if _activation_active:
 		return
+	if _deactivation_tween != null and _deactivation_tween.is_running():
+		_deactivation_tween.kill()
+	_activation_active = true
 	visible = true
+	animated_sprite.modulate.a = 1.0
 	detection_area.monitoring = true
 	bite_area.monitoring = true
 	_jump_form_active = true
@@ -101,10 +109,25 @@ func _activate_hunter() -> void:
 	set_physics_process(true)
 
 func _deactivate_hunter() -> void:
-	visible = false
+	if not _activation_active:
+		return
+	_activation_active = false
 	detection_area.monitoring = false
 	bite_area.monitoring = false
 	set_physics_process(false)
+	if not fade_when_activation_platform_recalled:
+		visible = false
+		return
+	if _deactivation_tween != null and _deactivation_tween.is_running():
+		_deactivation_tween.kill()
+	_deactivation_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_deactivation_tween.tween_property(animated_sprite, "modulate:a", 0.0, activation_fade_duration)
+	_deactivation_tween.tween_callback(Callable(self, "_finish_deactivation"))
+
+func _finish_deactivation() -> void:
+	if not _activation_active:
+		visible = false
+		animated_sprite.modulate.a = 1.0
 
 func _physics_process(delta: float) -> void:
 	_attack_cooldown_remaining = maxf(0.0, _attack_cooldown_remaining - delta)
