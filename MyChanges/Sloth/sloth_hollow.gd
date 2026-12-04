@@ -17,7 +17,8 @@ extends Node2D
 ## Room 3, The Long Sleep: the key is in a glass dome high up. Its plate is on the ground and
 ##   the crate is up on a ledge, under a slammer, reached by the moss lift, with a Shade
 ##   waiting at the bottom. Only one orb for the crate, the reliquary and the climb.
-## Then the last door. The old key door now opens into the Hollow instead of ending the game.
+## Then the path runs on into the chase (MyChanges/Chase). The old key door now opens into the
+## Hollow instead of ending the game.
 ##
 ## Everything is built when the level loads; the platforms go into the level's lanes so
 ## MyChanges/Platforms paints them like every other island.
@@ -31,7 +32,6 @@ const PLATE := preload("res://Scenes/Entities/pressure_plate.tscn")
 const CRATE := preload("res://Scenes/Entities/orb_crate.tscn")
 const SLAMMER := preload("res://Scenes/Entities/box_slammer.tscn")
 const DOME := preload("res://Scenes/Entities/glass_dome.tscn")
-const DOOR := preload("res://Scenes/Entities/key_door.tscn")
 const HINT := preload("res://Scenes/UI/movement_hint.tscn")
 
 @export var level_path: NodePath = ^"../Main"
@@ -113,18 +113,8 @@ func _build_long_sleep() -> void:
 	dome.set("return_barrier_path", barrier.get_path())
 	add_child(dome)
 	_hint(Vector2(8600, 270), "Take the key and leave this place of rest.")
-	var door := DOOR.instantiate()
-	door.name = "SlothFinalDoor"
-	door.position = Vector2(8920, floor_back)
-	door.set("key_source_path", dome.get_path())
-	add_child(door)
-	door.collision_layer = 7
-	# Reach down to the front lane too, so no lane can walk under the door.
-	var door_shape := door.get_node("CollisionShape2D") as CollisionShape2D
-	var door_rect := (door_shape.shape as RectangleShape2D).duplicate() as RectangleShape2D
-	door_rect.size = Vector2(70.0, 204.0)
-	door_shape.shape = door_rect
-	door_shape.position = Vector2(0.0, -30.0)
+	# The Hollow's old end door (SlothFinalDoor, x 8920) is gone: the game now ends at the
+	# chase's door (MyChanges/Chase), and the path runs on from here.
 
 
 ## Readable unique names (Shade1, Shade2, ...) for the remote scene tree.
@@ -228,7 +218,7 @@ func _slammer(at: Vector2, speed: float, cooldown: float, pause: float, damage: 
 	add_child(slammer)
 
 
-## The old key door now opens into the Hollow; only the last door ends the game.
+## The old key door now opens into the Hollow; only the chase's door (MyChanges/Chase) ends the game.
 ## The old key door at the end of the team's level (and the low ledges it stood on, see
 ## removed_platforms in MyChanges/Platforms) is gone: the way into the Hollow is open.
 func _remove_old_door(level: Node) -> void:

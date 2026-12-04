@@ -5,7 +5,7 @@ extends CanvasLayer
 ## its lane, following the ground. Nothing stops it (it glides through walls, gates, monsters
 ## and over water and pits) and nothing hurts it. Hold left to walk back instead.
 ## Press P again to stop right where you are and play normally from there.
-## Press F9 to jump straight to the chase (just past the Hollow's last door), to test it.
+## Press F9 to jump straight to the chase (just past the Hollow of Sloth), to test it.
 ## The team's player.gd is not changed: while autoplay is on its movement is switched off.
 
 @export var key := KEY_P
@@ -54,7 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_jump_to_chase()
 
 
-## Testing: put her just past the Hollow's last door, where the chase begins.
+## Testing: put her just past the Hollow of Sloth, where the chase begins.
 func _jump_to_chase() -> void:
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("Player") as CharacterBody2D

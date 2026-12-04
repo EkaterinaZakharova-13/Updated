@@ -23,7 +23,7 @@ extends Node
 ##  2880: past the escape gate (and its island), before the box slammers
 ##  4250: before the orb pedestals and the bridge
 ##  5750, 6650, 7750: the three rooms of the Hollow of Sloth (MyChanges/Sloth)
-##  9050: through the Hollow's last door, before the seven tall men (MyChanges/Chase)
+##  9050: past the Hollow of Sloth, before the seven tall men (MyChanges/Chase)
 @export var checkpoints_x: PackedFloat32Array = [1000.0, 2880.0, 4250.0, 5750.0, 6650.0, 7750.0, 9050.0]
 
 ## Kept across the reload (static variables live in the script, not in the level).

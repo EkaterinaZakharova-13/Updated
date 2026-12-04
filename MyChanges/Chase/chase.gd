@@ -1,13 +1,13 @@
 extends Node2D
 ## MyChanges/Chase: the end of the level, after the Hollow of Sloth.
 ##
-## Through the Hollow's last door the path goes on. Seven very tall men stand along it, facing
+## Past the Hollow the path goes on. Seven very tall men stand along it, facing
 ## you, and only watch. Past them lies the last key. Take it and all seven turn and run after
 ## you. Get to the last door before one of them catches you: jump the thorn hedges, dodge the
 ## slammers, and climb the floating islands over the dead ends (thorn walls too tall to jump);
 ## the men run straight through those walls, so every climb costs you your lead.
-## Caught = GAME OVER; you start again just after the Hollow's door (checkpoint in MyChanges/Respawn), with the men standing and the key back in its place.
-## The Hollow's door (SlothFinalDoor) no longer ends the game; the new door does.
+## Caught = GAME OVER; you start again just past the Hollow (checkpoint in MyChanges/Respawn), with the men standing and the key back in its place.
+## The Hollow's old end door is gone; this door ends the game.
 ## Everything is built when the level loads.
 
 const MAN := preload("res://MyChanges/Chase/tall_man.gd")
@@ -364,7 +364,7 @@ func _build_door() -> void:
 			man.stop())
 
 
-## Only the new door ends the game; the Hollow's door now leads here.
+## Only the new door ends the game.
 func _rewire_end_doors() -> void:
 	await get_tree().process_frame
 	var hud: Node = null
