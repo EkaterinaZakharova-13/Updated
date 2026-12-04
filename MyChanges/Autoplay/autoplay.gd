@@ -5,9 +5,13 @@ extends CanvasLayer
 ## its lane, following the ground. Nothing stops it (it glides through walls, gates, monsters
 ## and over water and pits) and nothing hurts it. Hold left to walk back instead.
 ## Press P again to stop right where you are and play normally from there.
+## Press F9 to jump straight to the chase (just past the Hollow's last door), to test it.
 ## The team's player.gd is not changed: while autoplay is on its movement is switched off.
 
 @export var key := KEY_P
+## Testing: F9 jumps straight to the start of the chase (MyChanges/Chase).
+@export var chase_key := KEY_F9
+@export var chase_x := 9050.0
 @export var speed_scale := 3.0
 ## Walking speed (px a second, before the speed-up). The player's own top speed is 220.
 @export var walk_speed := 260.0
@@ -45,6 +49,30 @@ func _unhandled_input(event: InputEvent) -> void:
 	if press and press.pressed and not press.echo and (press.physical_keycode == key or press.keycode == key):
 		get_viewport().set_input_as_handled()
 		_set_active(not active)
+	elif press and press.pressed and not press.echo and (press.physical_keycode == chase_key or press.keycode == chase_key):
+		get_viewport().set_input_as_handled()
+		_jump_to_chase()
+
+
+## Testing: put her just past the Hollow's last door, where the chase begins.
+func _jump_to_chase() -> void:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("Player") as CharacterBody2D
+	if _player == null:
+		return
+	if active:
+		_set_active(false)
+	var shape := _player.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape and shape.shape:
+		_feet = shape.position.y + shape.shape.get_rect().end.y * absf(shape.scale.y)
+	var floor_y := _find_ground(chase_x)
+	if floor_y == INF:
+		floor_y = 520.0
+	_player.global_position = Vector2(chase_x, floor_y - _feet - 2.0)
+	_player.velocity = Vector2.ZERO
+	var camera := _player.get_viewport().get_camera_2d()
+	if camera:
+		camera.reset_smoothing()
 
 
 func _set_active(on: bool) -> void:
