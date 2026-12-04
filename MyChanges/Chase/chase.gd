@@ -33,23 +33,24 @@ const ISLAND_BODY_WIDTH := 197.0
 ## Very tall (px). She is 56 tall.
 @export var man_height := 380.0
 ## She runs 220. The dead ends cost her the lead she builds up on the flat.
-@export var man_speed := 175.0
+@export var man_speed := 130.0
 ## Further behind her than this, they run faster to keep up (MyChanges/Chase/tall_man.gd).
-@export var catch_up_after := 1000.0
+@export var catch_up_after := 1600.0
 ## After the key is taken they start one after the other, this much apart (s).
 @export var start_stagger := 0.12
 @export var key_x := 10900.0
 ## Thorn hedges to jump over, and slammers to dodge, on the way to the door.
-@export var hedges_x: PackedFloat32Array = [11250, 12600, 13050, 14300, 14750, 16000, 16450, 17700]
-@export var slammers_x: PackedFloat32Array = [11550, 12850, 14520, 16220, 17950]
+@export var hedges_x: PackedFloat32Array = [11250, 12600, 13050, 14300, 14750, 16000, 16450, 17700, 18250, 19400, 19850, 21050, 22800, 23250, 24500, 24950, 26200, 26650, 27900, 28300]
+@export var slammers_x: PackedFloat32Array = [11550, 12850, 14520, 16220, 17950, 19620, 21250, 23020, 23450, 24720, 25150, 26420, 28100]
 ## Dead ends: a wall of thorn trees much too tall to jump. The only way on is up the
 ## floating islands in front of it and over the top. They run straight through it.
-@export var dead_ends_x: PackedFloat32Array = [12200, 13900, 15600, 17300]
-@export var dead_end_heights: PackedFloat32Array = [270, 300, 330, 360]
-## How the islands go up to each wall: "stairs" (one after the other to the right),
-## "leaps" (lower steps, wider gaps), "tower" (up in a zigzag, left and right).
-@export var dead_end_styles: PackedStringArray = ["stairs", "leaps", "tower", "stairs"]
-@export var door_x := 18300.0
+@export var dead_ends_x: PackedFloat32Array = [12200, 13900, 15600, 17300, 19000, 20700, 22400, 24100, 25800, 27500]
+@export var dead_end_heights: PackedFloat32Array = [270, 300, 330, 360, 330, 360, 360, 390, 400, 420]
+## How the islands go up to each wall (see steps_for): "stairs", "leaps", "tower" (zigzag),
+## "switchback" (back two islands, then up to the wall); "-narrow" and "-steep" make it harder.
+## They get harder towards the end.
+@export var dead_end_styles: PackedStringArray = ["stairs", "leaps", "tower", "stairs", "switchback", "tower-narrow", "leaps-narrow", "switchback-narrow", "tower-narrow-steep", "switchback-narrow-steep"]
+@export var door_x := 28700.0
 
 ## Sent when the key is taken (the door listens to it).
 signal key_collected
@@ -83,6 +84,7 @@ func _ready() -> void:
 	for i in dead_ends_x.size():
 		_dead_end(dead_ends_x[i], dead_end_heights[i], dead_end_styles[i])
 	_hint(Vector2(dead_ends_x[0] - 520.0, 380), "A dead end. Climb!")
+	_hint(Vector2(dead_ends_x[4] - 700.0, 380), "Sometimes the way up goes back.")
 	_build_door()
 	_voice = AudioStreamPlayer2D.new()
 	_voice.max_distance = 3000.0
@@ -238,27 +240,42 @@ func _dead_end(x: float, height: float, style: String) -> void:
 
 
 ## The islands of one dead end, in the order you climb them (also used by the tests).
+##  style: "stairs" | "leaps" | "tower" | "switchback", and harder versions with
+##  "-narrow" (smaller islands, longer jumps) and/or "-steep" (higher steps).
+##  tower:      up in a zigzag, next to the wall, one back, next to the wall ...
+##  switchback: further back still: next to the wall, one back, two back, one back ...
+##  The last island is always right next to the wall, to jump over it from.
 static func steps_for(x: float, wall_top: float, style: String, first: float) -> Array:
-	var rise := 50.0 if style == "leaps" else 62.0
-	var stride := 170.0 if style == "leaps" else 150.0
-	var width := 100.0 if style == "leaps" else 120.0
+	var parts := style.split("-")
+	var kind := parts[0]
+	var narrow := parts.has("narrow")
+	var steep := parts.has("steep")
+	var rise := 50.0 if kind == "leaps" else 62.0
+	if steep:
+		rise = 72.0
+	var stride := 170.0 if kind == "leaps" else 150.0
+	var width := 100.0 if kind == "leaps" else 120.0
+	if narrow:
+		width = 80.0 if kind == "leaps" else 85.0
 	# Enough steps that the last one is at most 60 px below the top of the wall.
 	var count := 1
 	while first - rise * (count - 1) > wall_top + 60.0:
 		count += 1
-	if style == "tower":
+	if kind == "tower":
 		count = maxi(count, 3)
+	elif kind == "switchback":
+		count = maxi(count, 5)
 	var steps: Array = []
 	for i in count:
 		var top := first - rise * i
+		var from_top := count - 1 - i
 		var right := x - 40.0
-		if style == "tower":
-			# Zigzag: right next to the wall, then further left, then next to the wall ...
-			# The last one is always next to the wall, to jump over it from.
-			if (count - 1 - i) % 2 == 1:
-				right = x - 210.0
+		if kind == "tower":
+			right = x - 40.0 - 170.0 * (from_top % 2)
+		elif kind == "switchback":
+			right = x - 40.0 - 170.0 * [0, 1, 2, 1][from_top % 4]
 		else:
-			right = x - 40.0 - stride * (count - 1 - i)
+			right = x - 40.0 - stride * from_top
 		steps.append(Rect2(right - width, top, width, 24.0))
 	return steps
 
@@ -286,7 +303,8 @@ func _island(rect: Rect2) -> void:
 	sprite.offset = -ISLAND_SURFACE
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.z_as_relative = false
-	sprite.z_index = int(settings.get("art_z_index")) if settings else 1000
+	# In front of the thicket walls (z 1400), so the island next to the wall is never hidden.
+	sprite.z_index = 1450
 	var width_scale := rect.size.x / ISLAND_BODY_WIDTH
 	var height_scale := sqrt(width_scale * 80.0 / ISLAND_BODY_WIDTH)
 	sprite.scale = Vector2(width_scale, height_scale)
