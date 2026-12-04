@@ -34,7 +34,7 @@ const KINDS := [
 	{"rect": Rect2(1555, 0, 317, 1080), "trunk": 1730.0, "canopy": 1.1},
 ]
 ## Where the two clumps are in the leaves picture (Leaves/clumps.json).
-const CLUMPS := [Rect2(178, 121, 833, 460), Rect2(999, 126, 745, 459)]
+const CLUMPS := [Rect2(178, 121, 908, 459), Rect2(923, 126, 820, 458)]
 const PICTURE_CENTER := Vector2(960, 540)
 const TRUNK_BOTTOM := 901.0       # where the trunks end in the picture
 const CLUMP_BOTTOM := 575.0       # where the leaves end in the leaves picture
