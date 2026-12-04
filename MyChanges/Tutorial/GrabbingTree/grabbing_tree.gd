@@ -1,7 +1,7 @@
 extends Node2D
 ## MyChanges: the grabbing tree that guards the dash lesson (it replaced the first thorn bush).
 ##
-## Plays grabbing_tree_sheet.png (9 frames: arms out -> hands curl) back and forth, with
+## Plays grabbing_tree_sheet.png (your 8 frames, arms out -> hands curl, made by make_sheet.gd) back and forth, with
 ## pauses at both ends. On top of that it sways and breathes a little, grabs faster when you
 ## are close, shakes when you push into it, and flinches back when you dash through it.
 ## The node's origin is where the trunk meets the ground.
@@ -12,13 +12,7 @@ extends Node2D
 ## It is loudest right by the tree and fades away as you walk on, until it is gone.
 
 const SHEET := "res://MyChanges/Tutorial/GrabbingTree/grabbing_tree_sheet.png"
-const COLUMNS := 3
-const ROWS := 3
-const FRAME_COUNT := 9
-## Where the trunk stands in a frame (0..1 from the left).
-const TRUNK_X := 0.633
-## The eye in a frame (0..1).
-const EYE_POS := Vector2(0.352, 0.36)
+const LAYOUT := "res://MyChanges/Tutorial/GrabbingTree/grabbing_tree_sheet.json"
 
 ## Height of the tree in the world (the old thorn bush was about 300).
 @export var height := 300.0
@@ -45,14 +39,28 @@ var _sprite: Sprite2D
 var _glow: Sprite2D
 var _body: Node2D
 var _time := 0.0
-## Position in the back-and-forth loop: frames 0..8 then 7..1.
+## Position in the back-and-forth loop: frames 0..7 then 6..1.
 var _step := 0
 var _wait := 0.0
 var _voice: AudioStreamPlayer2D
 var _player: Node2D
+## From grabbing_tree_sheet.json: the sheet layout, where the trunk stands (0..1 from the left)
+## and where the eye is (0..1) in a frame.
+var COLUMNS := 4
+var ROWS := 2
+var FRAME_COUNT := 8
+var TRUNK_X := 0.63
+var EYE_POS := Vector2(0.33, 0.34)
 
 
 func _ready() -> void:
+	var layout = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	if layout is Dictionary:
+		COLUMNS = int(layout.columns)
+		ROWS = int(layout.rows)
+		FRAME_COUNT = int(layout.frames)
+		TRUNK_X = float(layout.trunk_x)
+		EYE_POS = Vector2(float(layout.eye[0]), float(layout.eye[1]))
 	_body = Node2D.new()
 	add_child(_body)
 	_sprite = Sprite2D.new()
@@ -121,7 +129,7 @@ func _animate(delta: float) -> void:
 	elif frame == FRAME_COUNT - 1:
 		_wait = randf_range(0.35, 0.6)  # hands closed: hold the grab
 	elif frame == 3:
-		_wait = frame_time * 2.0  # the drawn middle pose gets a little longer
+		_wait = frame_time * 2.0  # arms at their widest, just before the hands curl
 	else:
 		_wait = frame_time
 	_show_frame()
