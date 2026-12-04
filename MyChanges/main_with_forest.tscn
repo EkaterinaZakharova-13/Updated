@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://MyChanges/Slammers/extra_slammers.gd" id="20_extra_slammers"]
 [ext_resource type="Script" path="res://MyChanges/ArmTree/arm_tree_spot.gd" id="21_arm_tree"]
 [ext_resource type="Script" path="res://MyChanges/OrbDoor/orb_door.gd" id="22_orb_door"]
+[ext_resource type="Script" path="res://MyChanges/Sanity/low_sanity.gd" id="25_low_sanity"]
 
 [node name="MainWithForest" type="Node" unique_id=1958025903]
 
@@ -62,6 +63,9 @@ script = ExtResource("22_orb_door")
 
 [node name="Darkness" type="CanvasLayer" parent="."]
 script = ExtResource("16_darkness")
+
+[node name="LowSanity" type="CanvasLayer" parent="."]
+script = ExtResource("25_low_sanity")
 
 [node name="Crates" type="Node" parent="."]
 script = ExtResource("11_crates")

@@ -54,3 +54,8 @@ Cormorant Garamond (MyChanges/Menu/Fonts), SIL Open Font License 1.1, see
   (https://www.youtube.com/watch?v=vfIDFQoxqeY). Plays when the men turn, and again when they
   are right behind you.
 - TODO: add each video's title, creator and license here before sharing the game.
+
+## Low sanity
+- **Low sanity** (low_sanity.mp3): your file `Low sanity .mp3`. Loops quietly once sanity is
+  below 50 % and grows louder down to 0 (`MyChanges/Sanity/low_sanity.gd`).
+- TODO: add where it comes from (title, creator, license) if it is not your own.
