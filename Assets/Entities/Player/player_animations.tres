@@ -1,5 +1,19 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://dq5be05jkl7j4"]
 
+[ext_resource type="Texture2D" uid="uid://b0avq0tcec8ed" path="res://Assets/Entities/Player/Death/Character Death 00.png" id="death_0"]
+[ext_resource type="Texture2D" uid="uid://bk50pukt5jvbn" path="res://Assets/Entities/Player/Death/Character Death 01.png" id="death_1"]
+[ext_resource type="Texture2D" uid="uid://dre8h2plrf7lr" path="res://Assets/Entities/Player/Death/Character Death 02.png" id="death_2"]
+[ext_resource type="Texture2D" uid="uid://c0gas56524dd6" path="res://Assets/Entities/Player/Death/Character Death 03.png" id="death_3"]
+[ext_resource type="Texture2D" uid="uid://muths3gbh44s" path="res://Assets/Entities/Player/Death/Character Death 04.png" id="death_4"]
+[ext_resource type="Texture2D" uid="uid://333y7si5krh3" path="res://Assets/Entities/Player/Death/Character Death 05.png" id="death_5"]
+[ext_resource type="Texture2D" uid="uid://cd6a6vc1otftc" path="res://Assets/Entities/Player/Death/Character Death 06.png" id="death_6"]
+[ext_resource type="Texture2D" uid="uid://cac6f7qneqlvb" path="res://Assets/Entities/Player/Death/Character Death 07.png" id="death_7"]
+[ext_resource type="Texture2D" uid="uid://cfx7remms7xrt" path="res://Assets/Entities/Player/Death/Character Death 08.png" id="death_8"]
+[ext_resource type="Texture2D" uid="uid://bqnjfxatom8ey" path="res://Assets/Entities/Player/Death/Character Death 09.png" id="death_9"]
+[ext_resource type="Texture2D" uid="uid://ba6pph7eys5rl" path="res://Assets/Entities/Player/Death/Character Death 10.png" id="death_10"]
+[ext_resource type="Texture2D" uid="uid://v5v1t1if76er" path="res://Assets/Entities/Player/Death/Character Death 11.png" id="death_11"]
+[ext_resource type="Texture2D" uid="uid://bysqn3nfbm1on" path="res://Assets/Entities/Player/Death/Character Death 12.png" id="death_12"]
+[ext_resource type="Texture2D" uid="uid://ueiobu3bdchq" path="res://Assets/Entities/Player/Death/Character Death 13.png" id="death_13"]
 [ext_resource type="Texture2D" uid="uid://20wqxprbauqa" path="res://Assets/Entities/Player/Idle/Character Idle Animation 00.png" id="frame_0"]
 [ext_resource type="Texture2D" uid="uid://b14nsnmfm87t4" path="res://Assets/Entities/Player/Idle/Character Idle Animation 01.png" id="frame_1"]
 [ext_resource type="Texture2D" uid="uid://cn7807m1yr7l4" path="res://Assets/Entities/Player/Idle/Character Idle Animation 02.png" id="frame_2"]
@@ -29,20 +43,88 @@
 [ext_resource type="Texture2D" uid="uid://vtsvev5rn4v5" path="res://Assets/Entities/Player/Jumping-To-Land/Jump to Land 01.png" id="frame_26"]
 [ext_resource type="Texture2D" uid="uid://1vxauo6ahfd1" path="res://Assets/Entities/Player/Jumping-To-Land/Jump to Land 02.png" id="frame_27"]
 [ext_resource type="Texture2D" uid="uid://87aq6gm6udx3" path="res://Assets/Entities/Player/Jumping-To-Land/Jump to Land 03.png" id="frame_28"]
+[ext_resource type="Texture2D" uid="uid://bhew63i5heaxi" path="res://Assets/Entities/Player/LowHealth/Character Low Health 00.png" id="low_health_0"]
+[ext_resource type="Texture2D" uid="uid://cxp07u6x2ll2e" path="res://Assets/Entities/Player/LowHealth/Character Low Health 01.png" id="low_health_1"]
+[ext_resource type="Texture2D" uid="uid://g01bvhdahx31" path="res://Assets/Entities/Player/LowHealth/Character Low Health 02.png" id="low_health_2"]
+[ext_resource type="Texture2D" uid="uid://cgsgrjk0xiwtn" path="res://Assets/Entities/Player/LowHealth/Character Low Health 03.png" id="low_health_3"]
+[ext_resource type="Texture2D" uid="uid://cplycslaichko" path="res://Assets/Entities/Player/LowHealth/Character Low Health 04.png" id="low_health_4"]
+[ext_resource type="Texture2D" uid="uid://c8h1gqt2lc30d" path="res://Assets/Entities/Player/LowHealth/Character Low Health 05.png" id="low_health_5"]
+[ext_resource type="Texture2D" uid="uid://cudnm8cj7qca0" path="res://Assets/Entities/Player/LowHealth/Character Low Health 06.png" id="low_health_6"]
+[ext_resource type="Texture2D" uid="uid://b02vewiet4xrx" path="res://Assets/Entities/Player/LowHealth/Character Low Health 07.png" id="low_health_7"]
+[ext_resource type="Texture2D" uid="uid://modjn88hjuld" path="res://Assets/Entities/Player/LowHealth/Character Low Health 08.png" id="low_health_8"]
+[ext_resource type="Texture2D" uid="uid://d01f6gsdy2lm8" path="res://Assets/Entities/Player/LowHealth/Character Low Health 09.png" id="low_health_9"]
+[ext_resource type="Texture2D" uid="uid://khrmq6cxr33k" path="res://Assets/Entities/Player/LowHealth/Character Low Health 10.png" id="low_health_10"]
+[ext_resource type="Texture2D" uid="uid://cb7m2f47404ku" path="res://Assets/Entities/Player/LowHealth/Character Low Health 11.png" id="low_health_11"]
+[ext_resource type="Texture2D" uid="uid://dqju8qam0sgbq" path="res://Assets/Entities/Player/LowHealth/Character Low Health 12.png" id="low_health_12"]
+[ext_resource type="Texture2D" uid="uid://e1uaeu36b8a5" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 00.png" id="orb_use_0"]
+[ext_resource type="Texture2D" uid="uid://ci521f1b0lwvp" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 01.png" id="orb_use_1"]
+[ext_resource type="Texture2D" uid="uid://du721ahm8p7f5" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 02.png" id="orb_use_2"]
+[ext_resource type="Texture2D" uid="uid://cyhlp5337ag10" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 03.png" id="orb_use_3"]
+[ext_resource type="Texture2D" uid="uid://bvrebcfnm3oew" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 04.png" id="orb_use_4"]
+[ext_resource type="Texture2D" uid="uid://doaxo301owkyn" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 05.png" id="orb_use_5"]
+[ext_resource type="Texture2D" uid="uid://4tko4ywa1aba" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 06.png" id="orb_use_6"]
+[ext_resource type="Texture2D" uid="uid://biufaaf5td7k8" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 07.png" id="orb_use_7"]
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
+"texture": ExtResource("death_0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("death_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("death_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("death_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("death_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("death_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("death_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("death_7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("death_8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("death_9")
+}, {
+"duration": 0.35,
+"texture": ExtResource("death_10")
+}, {
+"duration": 0.35,
+"texture": ExtResource("death_11")
+}, {
+"duration": 0.35,
+"texture": ExtResource("death_12")
+}, {
+"duration": 0.35,
+"texture": ExtResource("death_13")
+}],
+"loop": 0,
+"name": &"Death",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 2.0,
 "texture": ExtResource("frame_0")
 }, {
-"duration": 1.0,
+"duration": 2.0,
 "texture": ExtResource("frame_1")
 }, {
-"duration": 1.0,
+"duration": 1.5,
 "texture": ExtResource("frame_2")
 }, {
-"duration": 1.0,
+"duration": 1.5,
 "texture": ExtResource("frame_3")
 }, {
 "duration": 1.0,
@@ -53,7 +135,7 @@ animations = [{
 }],
 "loop": 1,
 "name": &"Idle",
-"speed": 6.0
+"speed": 7.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -65,10 +147,10 @@ animations = [{
 "duration": 1.0,
 "texture": ExtResource("frame_21")
 }, {
-"duration": 1.0,
+"duration": 2.0,
 "texture": ExtResource("frame_22")
 }, {
-"duration": 1.0,
+"duration": 2.0,
 "texture": ExtResource("frame_23")
 }, {
 "duration": 1.0,
@@ -76,7 +158,7 @@ animations = [{
 }],
 "loop": 1,
 "name": &"Jumping",
-"speed": 10.0
+"speed": 13.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -96,7 +178,80 @@ animations = [{
 }],
 "loop": 0,
 "name": &"Jumping-To-Land",
-"speed": 10.0
+"speed": 13.0
+}, {
+"frames": [{
+"duration": 2.0,
+"texture": ExtResource("low_health_0")
+}, {
+"duration": 2.0,
+"texture": ExtResource("low_health_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_7")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_8")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_9")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("low_health_12")
+}],
+"loop": 1,
+"name": &"Low-Health",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 0.8,
+"texture": ExtResource("orb_use_0")
+}, {
+"duration": 0.8,
+"texture": ExtResource("orb_use_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("orb_use_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("orb_use_3")
+}, {
+"duration": 1.8,
+"texture": ExtResource("orb_use_4")
+}, {
+"duration": 1.7,
+"texture": ExtResource("orb_use_5")
+}, {
+"duration": 2.0,
+"texture": ExtResource("orb_use_6")
+}, {
+"duration": 2.0,
+"texture": ExtResource("orb_use_7")
+}],
+"loop": 0,
+"name": &"Orb-Use",
+"speed": 11.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -145,5 +300,5 @@ animations = [{
 }],
 "loop": 0,
 "name": &"Walking-To-Idle",
-"speed": 10.0
+"speed": 13.0
 }]

@@ -45,8 +45,11 @@ const DEATH_WIPE_SCRIPT := preload("res://Scenes/UI/death_wipe.gd")
 const DEATH_FONT := "res://mending/Mending.otf"
 const DEATH_GRAYSCALE_DURATION := 0.35
 const DEATH_GRAYSCALE_FADE_DURATION := 0.35
-const DEATH_WIPE_DURATION := 1.75
+const DEATH_WIPE_DURATION := 2.4
 const DEATH_BLACK_HOLD_DURATION := 0.15
+const DEATH_TITLE_DELAY := 0.7
+const DEATH_TITLE_FADE_DURATION := 0.9
+const DEATH_SPLATTER_HOLD_DURATION := 1.82
 const ENDING_WIPE_DURATION := 1.75
 const ENDING_WHITE_HOLD_DURATION := 0.2
 
@@ -79,6 +82,7 @@ func _on_player_damaged_percent(percent: float) -> void:
 	var damage_amount := max_health * clampf(percent, 0.0, 100.0) / 100.0
 	health = maxf(0.0, health - damage_amount)
 	_update_health_bar()
+	_sync_low_health_state(get_tree().get_first_node_in_group("Player"))
 	if is_zero_approx(health):
 		_show_death_screen()
 
@@ -142,14 +146,30 @@ func _show_death_screen() -> void:
 	if is_dead or is_ending:
 		return
 	is_dead = true
+	death_started_msec = 0
+	var player := get_tree().get_first_node_in_group("Player")
+	var finished_callback := Callable(self, "_on_player_death_animation_finished")
+	if is_instance_valid(player) and player.has_method("play_death_animation") and player.has_signal("death_animation_finished"):
+		if not player.is_connected("death_animation_finished", finished_callback):
+			player.connect("death_animation_finished", finished_callback, CONNECT_ONE_SHOT)
+		if bool(player.call("play_death_animation")):
+			get_tree().paused = true
+			return
+		if player.is_connected("death_animation_finished", finished_callback):
+			player.disconnect("death_animation_finished", finished_callback)
+	get_tree().paused = true
+	_on_player_death_animation_finished()
+
+func _on_player_death_animation_finished() -> void:
+	await get_tree().create_timer(DEATH_SPLATTER_HOLD_DURATION, true).timeout
+	if not is_dead:
+		return
 	death_started_msec = Time.get_ticks_msec()
 	death_screen.visible = true
 	grayscale_overlay.visible = true
 	death_wipe.call("set_wipe_color", Color(0.003, 0.002, 0.005))
 	death_wipe.call("set_progress", 0.0)
 	death_title.modulate.a = 0.0
-	get_tree().paused = true
-
 func _update_death_sequence() -> void:
 	var elapsed := float(Time.get_ticks_msec() - death_started_msec) / 1000.0
 	if elapsed < DEATH_GRAYSCALE_DURATION:
@@ -167,7 +187,7 @@ func _update_death_sequence() -> void:
 	var wipe_progress := clampf(transition_elapsed / DEATH_WIPE_DURATION, 0.0, 1.0)
 	# Ease-in curve: the soft black edge starts gently, then expands to cover every corner.
 	death_wipe.call("set_progress", wipe_progress * wipe_progress)
-	death_title.modulate.a = clampf(transition_elapsed / 0.45, 0.0, 1.0)
+	death_title.modulate.a = clampf((transition_elapsed - DEATH_TITLE_DELAY) / DEATH_TITLE_FADE_DURATION, 0.0, 1.0)
 	if transition_elapsed >= DEATH_WIPE_DURATION + DEATH_BLACK_HOLD_DURATION:
 		_finish_death_sequence()
 
@@ -250,7 +270,8 @@ func _on_elapsed_timer_timeout() -> void:
 	elapsed_time_label.text = "Time: %d:%02d" % [minutes, seconds]
 func _process(delta: float) -> void:
 	if is_dead:
-		_update_death_sequence()
+		if death_started_msec > 0:
+			_update_death_sequence()
 		return
 	if is_ending:
 		_update_ending_sequence()
@@ -302,6 +323,7 @@ func _process(delta: float) -> void:
 
 	_update_flower_glow(delta, sanity_is_changing)
 	_update_sanity_fill()
+	_sync_low_health_state(player)
 	if is_zero_approx(sanity):
 		_show_death_screen()
 
@@ -356,3 +378,9 @@ func _update_health_bar_uv_region() -> void:
 	var uv_start := region.position.x / atlas_size.x
 	var uv_end := (region.position.x + region.size.x) / atlas_size.x
 	health_loss_material.set_shader_parameter("uv_x_region", Vector2(uv_start, uv_end))
+
+func _sync_low_health_state(player: Node) -> void:
+	if player == null or max_health <= 0.0 or not player.has_method("set_low_health_active"):
+		return
+	var below_half := health < max_health * 0.5 or sanity < 50.0
+	player.call("set_low_health_active", below_half)
