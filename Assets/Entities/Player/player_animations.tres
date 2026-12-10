@@ -65,6 +65,18 @@
 [ext_resource type="Texture2D" uid="uid://4tko4ywa1aba" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 06.png" id="orb_use_6"]
 [ext_resource type="Texture2D" uid="uid://biufaaf5td7k8" path="res://Assets/Entities/Player/OrbUse/Character Orb Put Animation 07.png" id="orb_use_7"]
 
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 00.png" id="push_0"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 01.png" id="push_1"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 02.png" id="push_2"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 03.png" id="push_3"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 04.png" id="push_4"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 05.png" id="push_5"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 06.png" id="push_6"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 07.png" id="push_7"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 08.png" id="push_8"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 09.png" id="push_9"]
+[ext_resource type="Texture2D" path="res://Assets/Entities/Player/Push/Character Push Animation 10.png" id="push_10"]
+
 [resource]
 animations = [{
 "frames": [{
@@ -301,4 +313,11 @@ animations = [{
 "loop": 0,
 "name": &"Walking-To-Idle",
 "speed": 13.0
-}]
+},
+{
+"frames": [{"duration": 1.0, "texture": ExtResource("push_0")}, {"duration": 1.0, "texture": ExtResource("push_1")}, {"duration": 1.0, "texture": ExtResource("push_2")}, {"duration": 1.0, "texture": ExtResource("push_3")}, {"duration": 1.0, "texture": ExtResource("push_4")}, {"duration": 1.0, "texture": ExtResource("push_5")}, {"duration": 1.0, "texture": ExtResource("push_6")}, {"duration": 1.0, "texture": ExtResource("push_7")}, {"duration": 1.0, "texture": ExtResource("push_8")}, {"duration": 1.0, "texture": ExtResource("push_9")}, {"duration": 1.0, "texture": ExtResource("push_10")}],
+"loop": 1,
+"name": &"Pushing",
+"speed": 12.0
+}
+]

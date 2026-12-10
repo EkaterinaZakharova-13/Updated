@@ -11,6 +11,7 @@ const ANIM_JUMPING_TO_LAND: StringName = &"Jumping-To-Land"
 const ANIM_DEATH: StringName = &"Death"
 const ANIM_LOW_HEALTH: StringName = &"Low-Health"
 const ANIM_ORB_USE: StringName = &"Orb-Use"
+const ANIM_PUSHING: StringName = &"Pushing"
 const DEATH_BLOB_SCRIPT := preload("res://Scripts/death_blob.gd")
 const DEPTH_Z_STRIDE := 1024
 
@@ -376,7 +377,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y *= jump_cut_multiplier
 
 	move_and_slide()
-	_try_push_orb_crate(direction)
+	var is_pushing_orb_crate := _try_push_orb_crate(direction)
 	_update_z_index()
 	var on_floor_after_move := is_on_floor()
 	_update_walking_dust(direction, on_floor_after_move)
@@ -388,6 +389,10 @@ func _physics_process(delta: float) -> void:
 		orb_use_animation_playing = false
 	if orb_use_animation_playing:
 		pass
+	elif is_pushing_orb_crate:
+		if animated_sprite.animation != ANIM_PUSHING or not animated_sprite.is_playing():
+			animation_player.stop()
+			animated_sprite.play(ANIM_PUSHING)
 	elif dash_duration_remaining > 0.0:
 		_play_animation(ANIM_WALKING)
 	elif jump_started or not on_floor_after_move:
@@ -549,16 +554,23 @@ func _is_standing_on_platform_with_group(group_name: StringName) -> bool:
 		if floor_body != null and floor_body.is_in_group(group_name):
 			return true
 	return false
-func _try_push_orb_crate(direction: float) -> void:
-	if is_zero_approx(direction):
-		return
+func _try_push_orb_crate(direction: float) -> bool:
+	if is_zero_approx(direction) or not is_on_floor():
+		return false
 	for collision_index in range(get_slide_collision_count()):
 		var collision := get_slide_collision(collision_index)
 		var crate := collision.get_collider() as RigidBody2D
 		if crate == null or not crate.is_in_group("OrbCrates"):
 			continue
-		if collision.get_normal().x * direction < -0.5:
-			crate.call("receive_push", signf(direction), current_mask, global_position.y)
+		if collision.get_normal().x * direction >= -0.5:
+			continue
+		if not crate.has_method("can_be_pushed") or not bool(crate.call("can_be_pushed")):
+			continue
+		if int(crate.get("current_layer")) != current_mask:
+			continue
+		crate.call("receive_push", signf(direction), current_mask, global_position.y)
+		return true
+	return false
 
 func _get_carried_orb_crate() -> Node2D:
 	if not bool(orb.get("is_placed")) and not bool(orb.get("is_placing")):
