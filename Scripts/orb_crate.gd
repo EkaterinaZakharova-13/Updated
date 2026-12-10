@@ -90,15 +90,16 @@ func can_be_pushed() -> bool:
 		and placed_orb.get("placed_platform") == self
 	)
 
-func receive_push(direction: float, pushing_layer: int, _pusher_y: float) -> void:
+func receive_push(direction: float, pushing_layer: int, _pusher_y: float) -> bool:
 	if pushing_layer != current_layer or not can_be_pushed() or not is_equal_approx(absf(direction), 1.0):
-		return
+		return false
 	if smooth_push:
 		_smooth_push_direction = signf(direction)
 		_smooth_push_remaining = push_contact_grace_period
-		return
+		return true
 	apply_central_force(Vector2(direction * push_force, 0.0))
 	_push_force_received = true
+	return true
 
 func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 	var body_velocity := state.linear_velocity

@@ -389,12 +389,11 @@ func _physics_process(delta: float) -> void:
 		orb_use_animation_playing = false
 	if orb_use_animation_playing:
 		pass
-	elif is_pushing_orb_crate:
-		if animated_sprite.animation != ANIM_PUSHING or not animated_sprite.is_playing():
-			animation_player.stop()
-			animated_sprite.play(ANIM_PUSHING)
 	elif dash_duration_remaining > 0.0:
-		_play_animation(ANIM_WALKING)
+		if is_pushing_orb_crate:
+			_play_pushing_animation()
+		else:
+			_play_animation(ANIM_WALKING)
 	elif jump_started or not on_floor_after_move:
 		_play_animation(ANIM_JUMPING)
 	elif not was_on_floor:
@@ -402,7 +401,10 @@ func _physics_process(delta: float) -> void:
 	elif animated_sprite.animation == ANIM_JUMPING_TO_LAND and animation_player.is_playing():
 		pass
 	elif direction != 0.0:
-		_play_animation(ANIM_WALKING)
+		if is_pushing_orb_crate:
+			_play_pushing_animation()
+		else:
+			_play_animation(ANIM_WALKING)
 	elif animated_sprite.animation == ANIM_WALKING:
 		_play_animation(ANIM_WALKING_TO_IDLE)
 	elif animated_sprite.animation == ANIM_WALKING_TO_IDLE and animation_player.is_playing():
@@ -416,6 +418,12 @@ func _physics_process(delta: float) -> void:
 	elif animated_sprite.animation != ANIM_JUMPING_TO_LAND:
 		_play_animation(ANIM_IDLE)
 	_update_dash_afterimage(delta)
+
+func _play_pushing_animation() -> void:
+	if animated_sprite.animation == ANIM_PUSHING and animated_sprite.is_playing():
+		return
+	animation_player.stop()
+	animated_sprite.play(ANIM_PUSHING)
 
 func _update_walking_dust(direction: float, on_floor: bool) -> void:
 	var is_walking := on_floor and velocity.x * direction > stop_threshold
@@ -555,7 +563,7 @@ func _is_standing_on_platform_with_group(group_name: StringName) -> bool:
 			return true
 	return false
 func _try_push_orb_crate(direction: float) -> bool:
-	if is_zero_approx(direction) or not is_on_floor():
+	if is_zero_approx(direction):
 		return false
 	for collision_index in range(get_slide_collision_count()):
 		var collision := get_slide_collision(collision_index)
@@ -564,12 +572,10 @@ func _try_push_orb_crate(direction: float) -> bool:
 			continue
 		if collision.get_normal().x * direction >= -0.5:
 			continue
-		if not crate.has_method("can_be_pushed") or not bool(crate.call("can_be_pushed")):
+		if not crate.has_method("receive_push"):
 			continue
-		if int(crate.get("current_layer")) != current_mask:
-			continue
-		crate.call("receive_push", signf(direction), current_mask, global_position.y)
-		return true
+		if bool(crate.call("receive_push", signf(direction), current_mask, global_position.y)):
+			return true
 	return false
 
 func _get_carried_orb_crate() -> Node2D:
